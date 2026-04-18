@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>个人主页 - 校园集市</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config={theme:{extend:{colors:{primary:'#0ea5e9','primary-light':'#e0f2fe',secondary:'#10b981'}}}}</script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .tab-panel{display:none;animation:fadeIn .2s ease}.tab-panel.active{display:block}
+        @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+        .waterfall{column-count:2;column-gap:8px}
+        .waterfall-item{break-inside:avoid;margin-bottom:8px}
+    </style>
+</head>
+<body class="bg-gray-50 pb-20">
+
+    <div class="relative overflow-hidden" style="background:linear-gradient(135deg,#0ea5e9 0%,#38bdf8 100%)">
+        <div class="absolute top-0 right-0 w-40 h-40 bg-white/5 rounded-full -mr-16 -mt-16"></div>
+        <div class="absolute bottom-0 left-0 w-28 h-28 bg-white/5 rounded-full -ml-10 -mb-10"></div>
+        <div class="relative z-10 px-4 pt-12 pb-4">
+            <div class="flex items-center justify-between mb-4">
+                <button onclick="goBack()" class="w-8 h-8 rounded-full bg-white/15 text-white flex items-center justify-center"><i class="bi bi-chevron-left text-lg"></i></button>
+                <h1 class="text-base font-bold text-white">个人主页</h1>
+                <div class="w-8"></div>
+            </div>
+            <div class="flex flex-col items-center">
+                <img id="up-avatar" src="img/avatar1.svg" class="w-20 h-20 rounded-full border-3 border-white/60 shadow-lg bg-white/20 mb-3">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-xl font-bold text-white" id="up-name">加载中</h2>
+                    <a href="edit_profile.html" id="up-edit-btn" class="hidden bg-white/20 text-white text-[10px] px-2 py-0.5 rounded-full hover:bg-white/30 transition-colors"><i class="bi bi-pencil"></i> 编辑</a>
+                </div>
+                <p class="text-white/70 text-xs mt-1" id="up-school"></p>
+            </div>
+            <div class="flex justify-center gap-6 mt-3">
+                <a href="javascript:void(0)" class="text-center"><span class="text-white font-bold text-sm block" id="up-followers">0</span><span class="text-white/60 text-[10px]">粉丝</span></a>
+                <a href="javascript:void(0)" class="text-center"><span class="text-white font-bold text-sm block" id="up-following">0</span><span class="text-white/60 text-[10px]">关注</span></a>
+                <a href="javascript:void(0)" class="text-center"><span class="text-white/80 text-xs block">刚刚来过</span></a>
+            </div>
+        </div>
+    </div>
+
+    <div class="px-4 -mt-2">
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
+            <div class="flex items-center gap-2 mb-2">
+                <i class="bi bi-geo-alt text-gray-400 text-xs"></i>
+                <span class="text-xs text-gray-400">IP河南省</span>
+            </div>
+            <p class="text-sm text-gray-600 leading-relaxed" id="up-bio">这家伙很神秘，没有写个人简介。</p>
+        </div>
+    </div>
+
+    <div class="px-4 mt-3">
+        <div class="flex border-b border-gray-200 bg-white rounded-t-xl overflow-hidden">
+            <button class="profile-tab flex-1 py-3 text-sm font-bold text-primary border-b-2 border-primary" data-tab="items">宝贝</button>
+            <button class="profile-tab flex-1 py-3 text-sm font-medium text-gray-400 border-b-2 border-transparent" data-tab="reviews">评价</button>
+            <button class="profile-tab flex-1 py-3 text-sm font-medium text-gray-400 border-b-2 border-transparent" data-tab="dynamic">动态</button>
+        </div>
+        <div class="bg-white rounded-b-xl border-x border-b border-gray-100 p-3 min-h-[200px]">
+            <div id="tab-items" class="tab-panel active">
+                <div class="waterfall" id="items-grid"></div>
+                <div class="text-center py-10 hidden" id="items-empty">
+                    <i class="bi bi-box text-4xl text-gray-200 block mb-2"></i>
+                    <p class="text-sm text-gray-400">这里空空如也~</p>
+                    <a href="post.html" id="post-btn" class="hidden inline-block mt-3 bg-primary text-white text-xs px-4 py-2 rounded-full font-medium hover:bg-sky-600 transition-colors">+ 发宝贝</a>
+                </div>
+            </div>
+            <div id="tab-reviews" class="tab-panel">
+                <div class="text-center py-10"><i class="bi bi-chat-square text-4xl text-gray-200 block mb-2"></i><p class="text-sm text-gray-400">暂无评价</p></div>
+            </div>
+            <div id="tab-dynamic" class="tab-panel">
+                <div class="text-center py-10"><i class="bi bi-activity text-4xl text-gray-200 block mb-2"></i><p class="text-sm text-gray-400">暂无动态</p></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="follow-bar" class="hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-gray-100 px-4 py-3 z-40">
+        <button onclick="toggleFollow()" id="follow-action-btn" class="w-full py-3 rounded-xl font-bold text-sm transition-all active:scale-[0.98] bg-primary text-white shadow-md shadow-primary/30">+ 关注</button>
+    </div>
+
+    <a href="post.html" id="fab-post" class="hidden fixed right-4 bottom-20 w-12 h-12 bg-primary text-white rounded-full shadow-lg shadow-primary/30 flex items-center justify-center text-2xl font-bold hover:bg-sky-600 transition-colors z-40"><i class="bi bi-plus"></i></a>
+
+    <script src="js/main.js"></script>
+    <script>
+        var targetUserId = null;
+        var isSelf = false;
+        var isFollowing = false;
+        var userData = null;
+
+        var params = new URLSearchParams(window.location.search);
+        var uid = params.get('user_id');
+
+        if (uid) {
+            targetUserId = parseInt(uid);
+            loadUserProfile();
+        } else {
+            var info = getUserInfo();
+            if (info && info.id) {
+                targetUserId = info.id;
+                loadUserProfile();
+            } else {
+                window.location.href = '/login.html';
+            }
+        }
+
+        async function loadUserProfile() {
+            try {
+                var resp = await apiFetch('/api/user/profile/' + targetUserId);
+                if (resp.__unauthorized && !uid) {
+                    window.location.href = '/login.html';
+                    return;
+                }
+                var d = resp.data;
+                if (d.code !== 200 && d.code !== undefined) {
+                    showToast(d.message || '加载失败');
+                    return;
+                }
+                userData = d.user;
+                isSelf = d.is_self;
+                isFollowing = d.is_following;
+
+                document.getElementById('up-avatar').src = getAvatarUrl(userData.avatar_url);
+                document.getElementById('up-name').textContent = userData.username;
+                document.getElementById('up-school').textContent = (userData.school || '驻马店职业技术学院') + (userData.campus_name ? ' · ' + userData.campus_name : '');
+                document.getElementById('up-followers').textContent = d.follower_count || 0;
+                document.getElementById('up-following').textContent = d.following_count || 0;
+                document.getElementById('up-bio').textContent = userData.bio || '这家伙很神秘，没有写个人简介。';
+
+                if (isSelf) {
+                    document.getElementById('up-edit-btn').classList.remove('hidden');
+                    document.getElementById('fab-post').classList.remove('hidden');
+                } else {
+                    document.getElementById('follow-bar').classList.remove('hidden');
+                    updateFollowBtn();
+                }
+
+                renderItems(d.items || []);
+            } catch (e) {
+                console.error('加载失败:', e);
+            }
+        }
+
+        function renderItems(items) {
+            var grid = document.getElementById('items-grid');
+            var empty = document.getElementById('items-empty');
+            grid.innerHTML = '';
+
+            if (!items || items.length === 0) {
+                empty.classList.remove('hidden');
+                if (isSelf) document.getElementById('post-btn').classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            items.forEach(function(item) {
+                var img = (item.images && item.images.length > 0 && !item.images[0].startsWith('http')) ? item.images[0] : getLocalImage(item.category);
+                var card = document.createElement('a');
+                card.href = 'detail.html?id=' + item.id;
+                card.className = 'waterfall-item block bg-white rounded-xl border border-gray-50 overflow-hidden hover:shadow-sm transition-shadow';
+                card.innerHTML = '<img src="' + img + '" class="w-full aspect-square object-cover"><div class="p-2"><h3 class="text-xs font-medium text-slate-800 line-clamp-2 leading-tight">' + item.title + '</h3><div class="flex items-center justify-between mt-1.5"><span class="text-red-500 font-bold text-xs">¥' + parseFloat(item.sell_price).toFixed(2) + '</span><span class="text-[10px] text-gray-300"><i class="bi bi-eye"></i> ' + (item.views_count || 0) + '</span></div></div>';
+                grid.appendChild(card);
+            });
+        }
+
+        function updateFollowBtn() {
+            var btn = document.getElementById('follow-action-btn');
+            if (isFollowing) {
+                btn.className = 'w-full py-3 rounded-xl font-bold text-sm transition-all active:scale-[0.98] bg-gray-100 text-gray-600';
+                btn.textContent = '已关注';
+            } else {
+                btn.className = 'w-full py-3 rounded-xl font-bold text-sm transition-all active:scale-[0.98] bg-primary text-white shadow-md shadow-primary/30';
+                btn.textContent = '+ 关注';
+            }
+        }
+
+        async function toggleFollow() {
+            var info = getUserInfo();
+            if (!info) { showToast('请先登录'); return; }
+            try {
+                if (isFollowing) {
+                    var r = await apiFetch('/api/user/follow/' + targetUserId, { method: 'DELETE' });
+                    if (r.__unauthorized) { showToast('请先登录'); return; }
+                    var d = r.data;
+                    if (d.code === 200) { isFollowing = false; updateFollowBtn(); document.getElementById('up-followers').textContent = Math.max(0, parseInt(document.getElementById('up-followers').textContent) - 1); showToast('已取消关注'); }
+                } else {
+                    var r = await apiFetch('/api/user/follow', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ followee_id: targetUserId }) });
+                    if (r.__unauthorized) { showToast('请先登录'); return; }
+                    var d = r.data;
+                    if (d.code === 200) { isFollowing = true; updateFollowBtn(); document.getElementById('up-followers').textContent = parseInt(document.getElementById('up-followers').textContent) + 1; showToast('关注成功'); }
+                }
+            } catch (e) { showToast('操作失败'); }
+        }
+
+        document.querySelectorAll('.profile-tab').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.profile-tab').forEach(function(b) {
+                    b.classList.remove('text-primary', 'border-primary', 'font-bold');
+                    b.classList.add('text-gray-400', 'border-transparent', 'font-medium');
+                });
+                btn.classList.remove('text-gray-400', 'border-transparent', 'font-medium');
+                btn.classList.add('text-primary', 'border-primary', 'font-bold');
+                document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+                document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>

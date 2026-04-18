@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>注册 - 校园集市</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0ea5e9',
+                        'primary-light': '#e0f2fe',
+                        secondary: '#10b981',
+                    },
+                    borderRadius: {
+                        'xl': '1rem',
+                        '2xl': '1.5rem',
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/style.css">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+
+    <!-- 顶部装饰 -->
+    <div class="relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-64 h-64 bg-secondary/10 rounded-full blur-3xl -ml-20 -mt-20"></div>
+        <div class="absolute top-20 right-0 w-48 h-48 bg-primary/10 rounded-full blur-2xl -mr-10"></div>
+
+        <div class="relative z-10 pt-12 pb-6 px-6">
+            <a href="/login.html" class="inline-flex items-center gap-1 text-gray-500 hover:text-slate-800 transition-colors mb-4">
+                <i class="bi bi-chevron-left"></i> 返回登录
+            </a>
+            <h1 class="text-2xl font-bold text-slate-800 tracking-tight">创建校园账号</h1>
+            <p class="text-sm text-gray-500 mt-2">填写以下信息，加入校园集市</p>
+        </div>
+    </div>
+
+    <!-- 注册表单 -->
+    <main class="flex-1 px-6 -mt-2">
+        <form id="registerForm" onsubmit="event.preventDefault(); doRegister();" class="space-y-4">
+            <!-- 学号/校园邮箱 -->
+            <div>
+                <label class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-2">
+                    <i class="bi bi-person-badge text-primary"></i> 学号 / 校园邮箱
+                </label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <i class="bi bi-person-badge text-gray-400"></i>
+                    </div>
+                    <input type="text" id="student_id" required
+                           class="w-full bg-white border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary block pl-10 p-3.5 shadow-sm placeholder-gray-400 transition-all"
+                           placeholder="纯数字学号(≥6位) 或 校园邮箱">
+                </div>
+                <p class="text-[11px] text-gray-400 mt-1.5 ml-1">邮箱后缀：@zmdvtc.edu.cn</p>
+            </div>
+
+            <!-- 昵称 -->
+            <div>
+                <label class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-2">
+                    <i class="bi bi-person text-primary"></i> 昵称
+                </label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <i class="bi bi-person text-gray-400"></i>
+                    </div>
+                    <input type="text" id="username" required
+                           class="w-full bg-white border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary block pl-10 p-3.5 shadow-sm placeholder-gray-400 transition-all"
+                           placeholder="给自己取一个昵称">
+                </div>
+            </div>
+
+            <!-- 校区选择 -->
+            <div>
+                <label class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-2">
+                    <i class="bi bi-geo-alt text-primary"></i> 所在校区
+                </label>
+                <div class="grid grid-cols-3 gap-2" id="campus-selector">
+                    <div class="campus-btn border border-gray-200 rounded-xl p-3 text-center cursor-pointer transition-all hover:bg-gray-50 text-sm text-gray-600" data-value="北校区">北校区</div>
+                    <div class="campus-btn border border-gray-200 rounded-xl p-3 text-center cursor-pointer transition-all hover:bg-gray-50 text-sm text-gray-600" data-value="南校区">南校区</div>
+                    <div class="campus-btn border border-gray-200 rounded-xl p-3 text-center cursor-pointer transition-all hover:bg-gray-50 text-sm text-gray-600" data-value="本部">本部</div>
+                </div>
+            </div>
+
+            <!-- 密码 -->
+            <div>
+                <label class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-2">
+                    <i class="bi bi-lock text-primary"></i> 密码
+                </label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <i class="bi bi-key text-gray-400"></i>
+                    </div>
+                    <input type="password" id="password" required
+                           class="w-full bg-white border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary block pl-10 p-3.5 shadow-sm placeholder-gray-400 transition-all"
+                           placeholder="设置密码（至少6位）">
+                </div>
+            </div>
+
+            <!-- 确认密码 -->
+            <div>
+                <label class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-2">
+                    <i class="bi bi-lock-fill text-primary"></i> 确认密码
+                </label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <i class="bi bi-key-fill text-gray-400"></i>
+                    </div>
+                    <input type="password" id="password_confirm" required
+                           class="w-full bg-white border border-gray-200 text-gray-900 text-sm rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary block pl-10 p-3.5 shadow-sm placeholder-gray-400 transition-all"
+                           placeholder="再次输入密码">
+                </div>
+            </div>
+
+            <!-- 注册按钮 -->
+            <button type="submit" id="register-btn"
+                    class="w-full bg-secondary hover:bg-emerald-600 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-secondary/30 transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-base mt-2">
+                <i class="bi bi-person-plus"></i> 注 册
+            </button>
+
+            <!-- 登录入口链接 -->
+            <div class="text-center pt-2 pb-4">
+                <span class="text-sm text-gray-500">已有账号？</span>
+                <a href="/login.html" class="text-sm text-primary font-bold hover:underline ml-1">立即登录</a>
+            </div>
+        </form>
+    </main>
+
+    <!-- 底部 -->
+    <footer class="text-center py-6 text-xs text-gray-400">
+        校园集市 · 同校同信 · 安心交易
+    </footer>
+
+    <script src="js/main.js"></script>
+    <script>
+        // 校区选择逻辑
+        const campusBtns = document.querySelectorAll('.campus-btn');
+        let selectedCampus = '';
+
+        campusBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                campusBtns.forEach(b => {
+                    b.classList.remove('border-primary', 'bg-primary-light/30', 'text-primary', 'font-bold');
+                    b.classList.add('border-gray-200', 'text-gray-600');
+                });
+                btn.classList.remove('border-gray-200', 'text-gray-600');
+                btn.classList.add('border-primary', 'bg-primary-light/30', 'text-primary', 'font-bold');
+                selectedCampus = btn.dataset.value;
+            });
+        });
+
+        // 注册逻辑
+        async function doRegister() {
+            const studentId = document.getElementById('student_id').value.trim();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const passwordConfirm = document.getElementById('password_confirm').value;
+
+            if (!studentId || !username || !password) {
+                showToast('请填写所有必填项');
+                return;
+            }
+
+            if (password.length < 6) {
+                showToast('密码至少需要6位');
+                return;
+            }
+
+            if (password !== passwordConfirm) {
+                showToast('两次输入的密码不一致');
+                return;
+            }
+
+            const btn = document.getElementById('register-btn');
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<div class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> 注册中...';
+            btn.disabled = true;
+            btn.classList.add('opacity-80');
+
+            try {
+                const resp = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        student_id: studentId,
+                        username: username,
+                        password: password,
+                        campus_name: selectedCampus
+                    })
+                });
+
+                let data;
+                try {
+                    data = await resp.json();
+                } catch (jsonErr) {
+                    // 后端返回了非JSON内容（如HTML错误页），根据状态码提示
+                    console.error('注册响应解析失败，状态码:', resp.status, jsonErr);
+                    if (resp.status === 404) {
+                        showToast('请求地址错误(404)，请检查API路径');
+                    } else if (resp.status === 500) {
+                        showToast('服务器内部错误(500)，请稍后重试');
+                    } else {
+                        showToast('服务器返回异常(' + resp.status + ')，请稍后重试');
+                    }
+                    btn.innerHTML = originalHTML;
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-80');
+                    return;
+                }
+
+                if (resp.ok) {
+                    showToast('注册成功，即将跳转登录页');
+                    await delay(1500);
+                    window.location.replace('/login.html');
+                } else {
+                    // 显示后端返回的具体错误信息
+                    const errMsg = data.message || data.error || data.msg || ('注册失败(' + resp.status + ')');
+                    showToast(errMsg);
+                    btn.innerHTML = originalHTML;
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-80');
+                }
+            } catch (e) {
+                console.error('注册请求异常:', e);
+                showToast('请求失败: ' + (e.message || e));
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+                btn.classList.remove('opacity-80');
+            }
+        }
+    </script>
+</body>
+</html>

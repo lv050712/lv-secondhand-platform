@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>编辑资料 - 校园集市</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config={theme:{extend:{colors:{primary:'#0ea5e9','primary-light':'#e0f2fe'}}}}</script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-gray-100 px-4 py-3 flex items-center justify-between">
+        <button onclick="goBack()" class="text-slate-800"><i class="bi bi-chevron-left text-xl"></i></button>
+        <h1 class="text-base font-bold text-slate-800">编辑资料</h1>
+        <div class="w-6"></div>
+    </header>
+
+    <div id="loading-state" class="text-center py-20">
+        <div class="loading-spinner mx-auto mb-3"></div>
+        <p class="text-sm text-gray-400">加载中...</p>
+    </div>
+
+    <div id="edit-content" class="hidden">
+        <div class="bg-white mt-2">
+            <a href="javascript:void(0)" onclick="openAvatarPicker()" class="flex items-center justify-between px-4 py-4 border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                <span class="text-sm text-slate-700">头像</span>
+                <div class="flex items-center gap-2">
+                    <img id="ep-avatar" src="img/avatar1.svg" class="w-10 h-10 rounded-full border border-gray-100">
+                    <i class="bi bi-chevron-right text-gray-300 text-sm"></i>
+                </div>
+            </a>
+            <a href="javascript:void(0)" onclick="editField('username','昵称',currentData.username)" class="flex items-center justify-between px-4 py-4 border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                <span class="text-sm text-slate-700">昵称</span>
+                <div class="flex items-center gap-2"><span class="text-sm text-gray-400" id="ep-username"></span><i class="bi bi-chevron-right text-gray-300 text-sm"></i></div>
+            </a>
+            <a href="javascript:void(0)" onclick="showToast('敬请期待')" class="flex items-center justify-between px-4 py-4 border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                <span class="text-sm text-slate-700">个性装扮</span>
+                <div class="flex items-center gap-2"><span class="text-xs text-gray-300">敬请期待</span><i class="bi bi-chevron-right text-gray-300 text-sm"></i></div>
+            </a>
+            <a href="javascript:void(0)" onclick="editField('bio','简介',currentData.bio,'textarea')" class="flex items-center justify-between px-4 py-4 border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                <span class="text-sm text-slate-700">简介</span>
+                <div class="flex items-center gap-2"><span class="text-sm text-gray-400 max-w-[160px] truncate" id="ep-bio"></span><i class="bi bi-chevron-right text-gray-300 text-sm"></i></div>
+            </a>
+            <a href="javascript:void(0)" onclick="editGender()" class="flex items-center justify-between px-4 py-4 border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                <span class="text-sm text-slate-700">性别</span>
+                <div class="flex items-center gap-2"><span class="text-sm text-gray-400" id="ep-gender"></span><i class="bi bi-chevron-right text-gray-300 text-sm"></i></div>
+            </a>
+            <a href="javascript:void(0)" onclick="editBirthday()" class="flex items-center justify-between px-4 py-4 border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                <span class="text-sm text-slate-700">生日</span>
+                <div class="flex items-center gap-2"><span class="text-sm text-gray-400" id="ep-birthday"></span><i class="bi bi-chevron-right text-gray-300 text-sm"></i></div>
+            </a>
+            <a href="javascript:void(0)" onclick="showToast('敬请期待')" class="flex items-center justify-between px-4 py-4 border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                <span class="text-sm text-slate-700">喜欢的</span>
+                <div class="flex items-center gap-2"><span class="text-xs text-gray-300">敬请期待</span><i class="bi bi-chevron-right text-gray-300 text-sm"></i></div>
+            </a>
+            <a href="javascript:void(0)" onclick="editCampus()" class="flex items-center justify-between px-4 py-4 border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                <span class="text-sm text-slate-700">院校名称</span>
+                <div class="flex items-center gap-2"><span class="text-sm text-gray-400" id="ep-campus"></span><i class="bi bi-chevron-right text-gray-300 text-sm"></i></div>
+            </a>
+            <a href="javascript:void(0)" onclick="showToast('敬请期待')" class="flex items-center justify-between px-4 py-4 border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                <span class="text-sm text-slate-700">芝麻信用</span>
+                <div class="flex items-center gap-2"><span class="text-xs text-gray-300">敬请期待</span><i class="bi bi-chevron-right text-gray-300 text-sm"></i></div>
+            </a>
+            <a href="javascript:void(0)" onclick="showToast('敬请期待')" class="flex items-center justify-between px-4 py-4 border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                <span class="text-sm text-slate-700">常住地</span>
+                <div class="flex items-center gap-2"><span class="text-xs text-gray-300">敬请期待</span><i class="bi bi-chevron-right text-gray-300 text-sm"></i></div>
+            </a>
+            <a href="javascript:void(0)" onclick="showToast('敬请期待')" class="flex items-center justify-between px-4 py-4 hover:bg-gray-50 transition-colors">
+                <span class="text-sm text-slate-700">平台影响力</span>
+                <div class="flex items-center gap-2"><span class="text-xs text-gray-300">敬请期待</span><i class="bi bi-chevron-right text-gray-300 text-sm"></i></div>
+            </a>
+        </div>
+    </div>
+
+    <div id="field-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeFieldModal()"></div>
+        <div class="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl p-6 transform transition-transform translate-y-full" id="field-modal-content">
+            <h3 class="font-bold text-slate-800 text-lg mb-4" id="field-modal-title">编辑</h3>
+            <div id="field-modal-body"></div>
+            <div class="flex gap-3 mt-4">
+                <button onclick="closeFieldModal()" class="flex-1 py-3 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition-colors">取消</button>
+                <button onclick="saveField()" class="flex-1 py-3 bg-primary text-white font-bold rounded-xl hover:bg-sky-600 transition-colors shadow-md shadow-primary/30">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="avatar-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeAvatarPicker()"></div>
+        <div class="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl p-6 transform transition-transform translate-y-full" id="avatar-modal-content">
+            <h3 class="font-bold text-slate-800 text-lg mb-4">更换头像</h3>
+            <div class="grid grid-cols-4 gap-4" id="avatar-grid"></div>
+            <button onclick="closeAvatarPicker()" class="w-full mt-6 py-3 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition-colors">取消</button>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        var currentData = {};
+        var editingField = '';
+        var presetAvatars = ['img/avatar1.svg','img/avatar2.svg','img/avatar3.svg','img/avatar4.svg','img/avatar5.svg','img/avatar6.svg','img/avatar7.svg','img/avatar8.svg'];
+
+        loadProfileData();
+
+        async function loadProfileData() {
+            var info = getUserInfo();
+            if (!info) { window.location.href = '/login.html'; return; }
+
+            try {
+                var result = await apiFetch('/api/user/profile');
+                if (result.__unauthorized) { window.location.href = '/login.html'; return; }
+                var d = result.data;
+                if (d.user) {
+                    currentData = d.user;
+                    renderProfile(d.user);
+                }
+            } catch (e) {
+                showToast('加载失败');
+            }
+        }
+
+        function renderProfile(u) {
+            document.getElementById('loading-state').classList.add('hidden');
+            document.getElementById('edit-content').classList.remove('hidden');
+            document.getElementById('ep-avatar').src = getAvatarUrl(u.avatar_url);
+            document.getElementById('ep-username').textContent = u.username;
+            document.getElementById('ep-bio').textContent = u.bio || '未填写';
+            document.getElementById('ep-gender').textContent = u.gender_label || '保密';
+            document.getElementById('ep-birthday').textContent = u.birthday || '未填写';
+            document.getElementById('ep-campus').textContent = (u.school || '驻马店职业技术学院') + (u.campus_name ? ' · ' + u.campus_name : '');
+        }
+
+        function editField(field, label, value, type) {
+            editingField = field;
+            document.getElementById('field-modal-title').textContent = '编辑' + label;
+            var body = document.getElementById('field-modal-body');
+            if (type === 'textarea') {
+                body.innerHTML = '<textarea id="field-input" class="w-full border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-none" rows="4" placeholder="请输入' + label + '">' + (value || '') + '</textarea>';
+            } else {
+                body.innerHTML = '<input type="text" id="field-input" class="w-full border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value="' + (value || '') + '" placeholder="请输入' + label + '">';
+            }
+            openModal('field-modal', 'field-modal-content');
+            setTimeout(function() { var el = document.getElementById('field-input'); if (el) el.focus(); }, 300);
+        }
+
+        function editGender() {
+            editingField = 'gender';
+            document.getElementById('field-modal-title').textContent = '选择性别';
+            var current = currentData.gender || 'secret';
+            document.getElementById('field-modal-body').innerHTML = '<div class="space-y-2"><label class="flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ' + (current === 'male' ? 'border-primary bg-primary-light/30' : 'border-gray-200') + '" onclick="selectGender(this,\'male\')"><i class="bi bi-gender-male text-blue-500"></i><span class="text-sm font-medium">男</span><div class="ml-auto w-5 h-5 rounded-full border-2 ' + (current === 'male' ? 'border-primary' : 'border-gray-300') + ' flex items-center justify-center">' + (current === 'male' ? '<div class="w-3 h-3 rounded-full bg-primary"></div>' : '') + '</div></label><label class="flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ' + (current === 'female' ? 'border-primary bg-primary-light/30' : 'border-gray-200') + '" onclick="selectGender(this,\'female\')"><i class="bi bi-gender-female text-pink-500"></i><span class="text-sm font-medium">女</span><div class="ml-auto w-5 h-5 rounded-full border-2 ' + (current === 'female' ? 'border-primary' : 'border-gray-300') + ' flex items-center justify-center">' + (current === 'female' ? '<div class="w-3 h-3 rounded-full bg-primary"></div>' : '') + '</div></label><label class="flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ' + (current === 'secret' ? 'border-primary bg-primary-light/30' : 'border-gray-200') + '" onclick="selectGender(this,\'secret\')"><i class="bi bi-gender-ambiguous text-gray-400"></i><span class="text-sm font-medium">保密</span><div class="ml-auto w-5 h-5 rounded-full border-2 ' + (current === 'secret' ? 'border-primary' : 'border-gray-300') + ' flex items-center justify-center">' + (current === 'secret' ? '<div class="w-3 h-3 rounded-full bg-primary"></div>' : '') + '</div></label></div>';
+            openModal('field-modal', 'field-modal-content');
+        }
+
+        var selectedGender = '';
+        function selectGender(el, val) {
+            selectedGender = val;
+            el.closest('.space-y-2').querySelectorAll('label').forEach(function(l) {
+                l.classList.remove('border-primary', 'bg-primary-light/30');
+                l.classList.add('border-gray-200');
+                l.querySelector('.ml-auto').innerHTML = '';
+                l.querySelector('.ml-auto').classList.remove('border-primary');
+                l.querySelector('.ml-auto').classList.add('border-gray-300');
+            });
+            el.classList.remove('border-gray-200');
+            el.classList.add('border-primary', 'bg-primary-light/30');
+            el.querySelector('.ml-auto').innerHTML = '<div class="w-3 h-3 rounded-full bg-primary"></div>';
+            el.querySelector('.ml-auto').classList.remove('border-gray-300');
+            el.querySelector('.ml-auto').classList.add('border-primary');
+        }
+
+        function editBirthday() {
+            editingField = 'birthday';
+            document.getElementById('field-modal-title').textContent = '选择生日';
+            var current = currentData.birthday || '';
+            document.getElementById('field-modal-body').innerHTML = '<input type="date" id="field-input" class="w-full border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value="' + current + '">';
+            openModal('field-modal', 'field-modal-content');
+        }
+
+        function editCampus() {
+            editingField = 'campus_name';
+            document.getElementById('field-modal-title').textContent = '选择校区';
+            var current = currentData.campus_name || '';
+            var campuses = ['北校区', '南校区', '本部'];
+            document.getElementById('field-modal-body').innerHTML = '<div class="space-y-2">' + campuses.map(function(c) {
+                return '<label class="flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ' + (current === c ? 'border-primary bg-primary-light/30' : 'border-gray-200') + '" onclick="selectCampus(this,\'' + c + '\')"><span class="text-sm font-medium">' + c + '</span><div class="ml-auto w-5 h-5 rounded-full border-2 ' + (current === c ? 'border-primary' : 'border-gray-300') + ' flex items-center justify-center">' + (current === c ? '<div class="w-3 h-3 rounded-full bg-primary"></div>' : '') + '</div></label>';
+            }).join('') + '</div>';
+            openModal('field-modal', 'field-modal-content');
+        }
+
+        var selectedCampus = '';
+        function selectCampus(el, val) {
+            selectedCampus = val;
+            el.closest('.space-y-2').querySelectorAll('label').forEach(function(l) {
+                l.classList.remove('border-primary', 'bg-primary-light/30');
+                l.classList.add('border-gray-200');
+                l.querySelector('.ml-auto').innerHTML = '';
+                l.querySelector('.ml-auto').classList.remove('border-primary');
+                l.querySelector('.ml-auto').classList.add('border-gray-300');
+            });
+            el.classList.remove('border-gray-200');
+            el.classList.add('border-primary', 'bg-primary-light/30');
+            el.querySelector('.ml-auto').innerHTML = '<div class="w-3 h-3 rounded-full bg-primary"></div>';
+            el.querySelector('.ml-auto').classList.remove('border-gray-300');
+            el.querySelector('.ml-auto').classList.add('border-primary');
+        }
+
+        async function saveField() {
+            var payload = {};
+            if (editingField === 'gender') {
+                if (!selectedGender) { showToast('请选择性别'); return; }
+                payload.gender = selectedGender;
+            } else if (editingField === 'campus_name') {
+                if (!selectedCampus) { showToast('请选择校区'); return; }
+                payload.campus_name = selectedCampus;
+            } else {
+                var input = document.getElementById('field-input');
+                if (!input) return;
+                var val = input.value.trim();
+                if (editingField === 'username' && !val) { showToast('昵称不能为空'); return; }
+                payload[editingField] = val;
+            }
+
+            try {
+                var result = await apiFetch('/api/user/profile', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (result.__unauthorized) { showToast('请先登录'); return; }
+                var d = result.data;
+                if (d.code === 200) {
+                    currentData = d.user;
+                    renderProfile(d.user);
+                    var info = getUserInfo();
+                    if (info) {
+                        if (d.user.username) info.username = d.user.username;
+                        if (d.user.avatar_url) info.avatar_url = d.user.avatar_url;
+                        if (d.user.campus_name) info.campus_name = d.user.campus_name;
+                        localStorage.setItem('userInfo', JSON.stringify(info));
+                    }
+                    showToast('保存成功');
+                    closeFieldModal();
+                } else {
+                    showToast(d.message || '保存失败');
+                }
+            } catch (e) { showToast('保存失败'); }
+        }
+
+        function openAvatarPicker() {
+            var grid = document.getElementById('avatar-grid');
+            grid.innerHTML = '';
+            presetAvatars.forEach(function(url) {
+                var div = document.createElement('div');
+                div.className = 'cursor-pointer rounded-xl border-2 border-transparent hover:border-primary transition-all p-1';
+                div.innerHTML = '<img src="' + url + '" class="w-full aspect-square rounded-lg bg-gray-100">';
+                div.addEventListener('click', function() { selectAvatar(url); });
+                grid.appendChild(div);
+            });
+            openModal('avatar-modal', 'avatar-modal-content');
+        }
+
+        function closeAvatarPicker() { closeModal('avatar-modal', 'avatar-modal-content'); }
+        function closeFieldModal() { closeModal('field-modal', 'field-modal-content'); }
+
+        async function selectAvatar(url) {
+            try {
+                var result = await apiFetch('/api/user/avatar', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ avatar_url: url })
+                });
+                if (result.__unauthorized) { showToast('请先登录'); return; }
+                var d = result.data;
+                if (d.code === 200) {
+                    document.getElementById('ep-avatar').src = url;
+                    currentData.avatar_url = url;
+                    var info = getUserInfo();
+                    if (info) { info.avatar_url = url; localStorage.setItem('userInfo', JSON.stringify(info)); }
+                    showToast('头像更新成功');
+                    closeAvatarPicker();
+                }
+            } catch (e) { showToast('更新失败'); }
+        }
+
+        function openModal(modalId, contentId) {
+            var modal = document.getElementById(modalId);
+            var content = document.getElementById(contentId);
+            modal.classList.remove('hidden');
+            void modal.offsetWidth;
+            content.classList.remove('translate-y-full');
+        }
+
+        function closeModal(modalId, contentId) {
+            var modal = document.getElementById(modalId);
+            var content = document.getElementById(contentId);
+            content.classList.add('translate-y-full');
+            setTimeout(function() { modal.classList.add('hidden'); }, 300);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>发布闲置</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0ea5e9',
+                        'primary-light': '#e0f2fe',
+                        secondary: '#10b981',
+                    },
+                    borderRadius: {
+                        'xl': '1rem',
+                        '2xl': '1.5rem',
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-white pb-24">
+
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-gray-50 px-4 py-3 flex items-center justify-between">
+        <button onclick="goBack()" class="text-slate-800 flex items-center justify-center p-2 -ml-2 rounded-full hover:bg-gray-50">
+            <i class="bi bi-x-lg text-xl"></i>
+        </button>
+        <h1 class="text-base font-bold tracking-wide">发布闲置</h1>
+        <button class="text-primary font-bold px-4 py-1.5 bg-primary-light rounded-full text-sm active:scale-95 transition-transform" onclick="submitPost()">发布</button>
+    </header>
+
+    <main class="px-5 pt-4">
+        <form id="postForm" onsubmit="event.preventDefault(); submitPost();">
+            
+            <div class="flex gap-3 mb-6 overflow-x-auto no-scrollbar py-1">
+                <div class="w-24 h-24 rounded-2xl bg-gray-50 border border-dashed border-gray-200 flex flex-col items-center justify-center text-gray-400 shrink-0 cursor-pointer hover:bg-gray-100 transition-colors">
+                    <i class="bi bi-camera text-2xl mb-1"></i>
+                    <span class="text-[10px]">添加图片</span>
+                    <input type="file" class="hidden" accept="image/*" multiple>
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <input type="text" id="title" class="w-full text-xl font-bold text-slate-800 placeholder-gray-300 border-b border-gray-100 pb-3 mb-3 focus:outline-none focus:border-primary transition-colors bg-transparent" placeholder="填写宝贝标题，如品牌、型号...">
+                
+                <textarea id="desc" class="w-full h-32 text-sm text-slate-600 placeholder-gray-400 resize-none focus:outline-none bg-transparent" placeholder="描述一下宝贝的转手原因、新旧程度、入手渠道等详细信息~"></textarea>
+            </div>
+
+            <hr class="border-gray-50 mb-6">
+
+            <div class="space-y-5">
+                
+                <div class="flex items-center justify-between">
+                    <label class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i class="bi bi-tag text-primary"></i> 价格
+                    </label>
+                    <div class="flex items-center gap-1">
+                        <span class="text-red-500 font-bold">¥</span>
+                        <input type="number" id="price" class="w-20 text-right text-red-500 font-bold text-lg focus:outline-none placeholder-gray-300 bg-transparent" placeholder="0.00">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <label class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i class="bi bi-cash text-primary"></i> 售价
+                    </label>
+                    <div class="flex items-center gap-1">
+                        <span class="text-red-500 font-bold">¥</span>
+                        <input type="number" id="sell_price" class="w-20 text-right text-red-500 font-bold text-lg focus:outline-none placeholder-gray-300 bg-transparent" placeholder="0.00" step="0.01">
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <label class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i class="bi bi-grid text-primary"></i> 分类
+                    </label>
+                    <div class="flex flex-wrap gap-2" id="category-selector">
+                        <div class="category-btn bg-gray-50 border border-transparent text-gray-600 px-4 py-1.5 rounded-full text-xs cursor-pointer transition-all" data-value="教材">教材专区</div>
+                        <div class="category-btn bg-gray-50 border border-transparent text-gray-600 px-4 py-1.5 rounded-full text-xs cursor-pointer transition-all" data-value="数码">数码闲置</div>
+                        <div class="category-btn bg-gray-50 border border-transparent text-gray-600 px-4 py-1.5 rounded-full text-xs cursor-pointer transition-all" data-value="生活">生活百货</div>
+                        <div class="category-btn bg-gray-50 border border-transparent text-gray-600 px-4 py-1.5 rounded-full text-xs cursor-pointer transition-all" data-value="美妆">美妆个护</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <label class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i class="bi bi-star text-primary"></i> 成色
+                    </label>
+                    <div class="flex flex-wrap gap-2" id="condition-selector">
+                        <div class="condition-btn bg-gray-50 border border-transparent text-gray-600 px-4 py-1.5 rounded-full text-xs cursor-pointer transition-all" data-value="全新">全新</div>
+                        <div class="condition-btn bg-gray-50 border border-transparent text-gray-600 px-4 py-1.5 rounded-full text-xs cursor-pointer transition-all" data-value="99新">99新</div>
+                        <div class="condition-btn bg-gray-50 border border-transparent text-gray-600 px-4 py-1.5 rounded-full text-xs cursor-pointer transition-all" data-value="9新">9新</div>
+                        <div class="condition-btn bg-gray-50 border border-transparent text-gray-600 px-4 py-1.5 rounded-full text-xs cursor-pointer transition-all" data-value="8新">8新</div>
+                    </div>
+                </div>
+
+                <div id="course-input-group" class="hidden flex-col gap-2 bg-primary-light/30 p-3 rounded-2xl border border-primary-light">
+                    <label class="text-xs font-bold text-primary flex items-center justify-between">
+                        <span><i class="bi bi-book"></i> 关联课程名称 (选填)</span>
+                        <span class="text-[10px] font-normal text-primary/60">关联后更容易被搜到</span>
+                    </label>
+                    <div class="relative">
+                        <input type="text" id="course_name" class="w-full bg-white border border-gray-100 text-sm rounded-xl px-3 py-2 focus:ring-1 focus:ring-primary focus:border-primary outline-none" placeholder="例如：高等数学A / 计算机网络">
+                        <div class="absolute w-full bg-white border border-gray-100 rounded-xl mt-1 shadow-lg z-10 hidden" id="course-suggestions">
+                            <div class="px-3 py-2 text-xs text-gray-600 hover:bg-gray-50 cursor-pointer border-b border-gray-50">高等数学A</div>
+                            <div class="px-3 py-2 text-xs text-gray-600 hover:bg-gray-50 cursor-pointer border-b border-gray-50">高等数学B</div>
+                            <div class="px-3 py-2 text-xs text-gray-600 hover:bg-gray-50 cursor-pointer">大学物理</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <label class="text-sm font-bold text-slate-800 flex items-center justify-between">
+                        <span class="flex items-center gap-2"><i class="bi bi-geo-alt text-primary"></i> 期望交易地点</span>
+                        <span class="text-xs text-gray-400 font-normal">买家下单时可见</span>
+                    </label>
+                    <div class="grid grid-cols-2 gap-2" id="spot-selector">
+                        <div class="spot-card border border-gray-100 rounded-xl p-3 cursor-pointer transition-all hover:bg-gray-50" data-value="北校区 图书馆">
+                            <div class="font-bold text-xs text-slate-700 mb-1"><i class="bi bi-building mr-1"></i>北校区 图书馆</div>
+                            <div class="text-[10px] text-gray-400">一楼大厅/咖啡厅</div>
+                        </div>
+                        <div class="spot-card border border-gray-100 rounded-xl p-3 cursor-pointer transition-all hover:bg-gray-50" data-value="南校区 一食堂">
+                            <div class="font-bold text-xs text-slate-700 mb-1"><i class="bi bi-shop mr-1"></i>南校区 一食堂</div>
+                            <div class="text-[10px] text-gray-400">门口小广场</div>
+                        </div>
+                        <div class="spot-card border border-gray-100 rounded-xl p-3 cursor-pointer transition-all hover:bg-gray-50" data-value="本部 菜鸟驿站">
+                            <div class="font-bold text-xs text-slate-700 mb-1"><i class="bi bi-box-seam mr-1"></i>本部 菜鸟驿站</div>
+                            <div class="text-[10px] text-gray-400">取件处旁</div>
+                        </div>
+                        <div class="spot-card border border-dashed border-gray-200 rounded-xl p-3 flex items-center justify-center cursor-pointer transition-all text-gray-400 hover:text-primary hover:border-primary bg-gray-50">
+                            <i class="bi bi-plus-lg text-lg"></i>
+                            <span class="text-xs ml-1 font-medium">自定义地点</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </main>
+
+    <script src="js/main.js"></script>
+    <script>
+        const categoryBtns = document.querySelectorAll('.category-btn');
+        const conditionBtns = document.querySelectorAll('.condition-btn');
+        const courseGroup = document.getElementById('course-input-group');
+        let selectedCategory = '';
+        let selectedCondition = '';
+
+        categoryBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                categoryBtns.forEach(b => {
+                    b.classList.remove('bg-primary', 'text-white', 'shadow-md', 'shadow-primary/30');
+                    b.classList.add('bg-gray-50', 'text-gray-600');
+                });
+                btn.classList.remove('bg-gray-50', 'text-gray-600');
+                btn.classList.add('bg-primary', 'text-white', 'shadow-md', 'shadow-primary/30');
+                selectedCategory = btn.dataset.value;
+
+                if (selectedCategory === '教材') {
+                    courseGroup.classList.remove('hidden');
+                    courseGroup.classList.add('flex', 'animate-[slideUp_0.3s_ease-out]');
+                } else {
+                    courseGroup.classList.add('hidden');
+                    courseGroup.classList.remove('flex');
+                    document.getElementById('course_name').value = '';
+                }
+            });
+        });
+
+        conditionBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                conditionBtns.forEach(b => {
+                    b.classList.remove('bg-primary', 'text-white', 'shadow-md', 'shadow-primary/30');
+                    b.classList.add('bg-gray-50', 'text-gray-600');
+                });
+                btn.classList.remove('bg-gray-50', 'text-gray-600');
+                btn.classList.add('bg-primary', 'text-white', 'shadow-md', 'shadow-primary/30');
+                selectedCondition = btn.dataset.value;
+            });
+        });
+
+        const spotCards = document.querySelectorAll('.spot-card');
+        let selectedSpot = '';
+
+        spotCards.forEach(card => {
+            if(card.dataset.value) {
+                card.addEventListener('click', () => {
+                    spotCards.forEach(c => {
+                        c.classList.remove('border-primary', 'bg-primary-light/20');
+                        c.classList.add('border-gray-100');
+                        const icon = c.querySelector('i');
+                        if(icon) icon.classList.remove('text-primary');
+                    });
+                    
+                    card.classList.remove('border-gray-100');
+                    card.classList.add('border-primary', 'bg-primary-light/20');
+                    const icon = card.querySelector('i');
+                    if(icon) icon.classList.add('text-primary');
+                    
+                    selectedSpot = card.dataset.value;
+                });
+            }
+        });
+
+        const courseInput = document.getElementById('course_name');
+        const courseSuggestions = document.getElementById('course-suggestions');
+        
+        courseInput.addEventListener('focus', () => {
+            courseSuggestions.classList.remove('hidden');
+        });
+        
+        courseSuggestions.addEventListener('click', (e) => {
+            if(e.target.tagName === 'DIV') {
+                courseInput.value = e.target.textContent;
+                courseSuggestions.classList.add('hidden');
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (e.target !== courseInput && !courseSuggestions.contains(e.target)) {
+                courseSuggestions.classList.add('hidden');
+            }
+        });
+
+        async function submitPost() {
+            const title = document.getElementById('title').value.trim();
+            const sellPrice = document.getElementById('sell_price').value;
+            const price = document.getElementById('price').value;
+            const desc = document.getElementById('desc').value.trim();
+            const courseName = document.getElementById('course_name').value.trim();
+
+            if (!title || !sellPrice || !selectedCategory || !selectedCondition) {
+                showToast('请填写标题、售价、分类和成色');
+                return;
+            }
+
+            const userInfo = getUserInfo();
+            if (!userInfo) {
+                showToast('请先登录');
+                setTimeout(() => { window.location.href = '/login.html'; }, 1000);
+                return;
+            }
+
+            const submitBtn = document.querySelector('header button.bg-primary-light');
+            const originalText = submitBtn.innerText;
+            submitBtn.innerHTML = '<i class="bi bi-arrow-repeat animate-spin inline-block"></i>';
+            submitBtn.disabled = true;
+
+            const images = [getLocalImage(selectedCategory)];
+
+            try {
+                const resp = await fetch('/api/items/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        title: title,
+                        description: desc,
+                        price: price || null,
+                        sell_price: parseFloat(sellPrice),
+                        category: selectedCategory,
+                        condition: selectedCondition,
+                        course_name: courseName || null,
+                        images: images,
+                        trade_spot: selectedSpot || null
+                    })
+                });
+                const data = await resp.json();
+                if (resp.status === 201) {
+                    showToast('发布成功！即将返回首页');
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 1500);
+                } else {
+                    showToast(data.error || data.message || '发布失败');
+                    submitBtn.innerText = originalText;
+                    submitBtn.disabled = false;
+                }
+            } catch (e) {
+                console.error('发布失败:', e);
+                showToast('发布失败: ' + e.message);
+                submitBtn.innerText = originalText;
+                submitBtn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

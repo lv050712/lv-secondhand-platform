@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>浏览历史 - 校园集市</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config={theme:{extend:{colors:{primary:'#2D9CDB','primary-light':'#E8F4FD'}}}}</script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-gray-50 pb-6">
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-gray-100 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <button onclick="goBack()" class="text-slate-800"><i class="bi bi-chevron-left text-xl"></i></button>
+            <h1 class="text-base font-bold text-slate-800">浏览历史</h1>
+        </div>
+        <button onclick="clearHistory()" class="text-xs text-red-500 font-medium hover:underline">清空</button>
+    </header>
+    <div class="px-4 mt-4 space-y-3" id="history-list"></div>
+    <div class="text-center py-16 text-gray-300 hidden" id="empty-state"><i class="bi bi-clock-history text-5xl block mb-3"></i><p class="text-sm text-gray-400">暂无浏览记录</p></div>
+    <script src="js/main.js"></script>
+    <script>
+        async function loadHistory(){try{const result=await apiFetch('/api/user/history');if(result.__unauthorized){showLoginPrompt('history-list');return}const d=result.data;if(d.code===200)renderHistory(d.history)}catch(e){console.error(e)}}
+        function renderHistory(list){const l=document.getElementById('history-list'),e=document.getElementById('empty-state');l.innerHTML='';if(!list||list.length===0){e.classList.remove('hidden');return}e.classList.add('hidden');list.forEach(h=>{const it=h.item;if(!it)return;const img=it.images&&it.images.length>0&&!it.images[0].startsWith('http')?it.images[0]:getLocalImage(it.category);const catTag=getCategoryTag(it.category);const t=h.viewed_at?new Date(h.viewed_at).toLocaleDateString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';const card=document.createElement('a');card.href=`detail.html?id=${it.id}`;card.className='flex gap-3 bg-white p-3 rounded-xl border border-gray-50 hover:shadow-sm transition-shadow';card.innerHTML=`<img src="${img}" class="w-20 h-20 object-cover rounded-xl shrink-0"><div class="flex-1 min-w-0 flex flex-col justify-between"><div><h3 class="text-sm font-medium text-slate-800 line-clamp-1">${it.title}</h3><div class="flex items-center gap-2 mt-1">${catTag}<span class="text-[10px] text-gray-400">${t}</span></div></div><span class="text-red-500 font-bold text-sm">¥${parseFloat(it.sell_price).toFixed(2)}</span></div>`;l.appendChild(card)})}
+        async function clearHistory(){if(!confirm('确定清空所有浏览记录？'))return;try{const result=await apiFetch('/api/user/history',{method:'DELETE'});if(result.__unauthorized){showToast('请先登录');return}const d=result.data;if(d.code===200){showToast('已清空');loadHistory()}}catch(e){showToast('操作失败')}}
+        loadHistory();
+    </script>
+</body>
+</html>

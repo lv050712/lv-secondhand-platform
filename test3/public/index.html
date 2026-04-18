@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>校园集市</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { primary: '#0ea5e9', 'primary-light': '#e0f2fe', secondary: '#10b981' },
+                    borderRadius: { 'xl': '1rem', '2xl': '1.5rem' }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-slate-50 pb-safe pb-24">
+
+    <header class="fixed top-0 left-0 right-0 z-40 bg-white/70 backdrop-blur-md border-b border-gray-100 px-4 py-3 flex items-center justify-between transition-all duration-300">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xl shadow-sm">M</div>
+            <h1 class="text-lg font-bold text-slate-800 tracking-tight" id="page-title">校园集市</h1>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="login.html" id="nav-login-btn" class="bg-red-500 text-white text-xs font-bold px-3 py-1.5 rounded-full hover:bg-red-600 transition-colors shadow-sm">未登录 请先登录</a>
+            <a href="user_profile.html" id="nav-user-area" class="hidden flex items-center gap-2">
+                <img id="nav-avatar" src="img/avatar1.svg" class="w-7 h-7 rounded-full border border-gray-100">
+                <span class="text-sm text-slate-600 font-medium max-w-[60px] truncate" id="nav-username"></span>
+            </a>
+            <a href="post.html" class="flex flex-col items-center justify-center w-8 h-8 text-primary">
+                <i class="bi bi-plus-circle text-2xl font-bold"></i>
+            </a>
+        </div>
+    </header>
+
+    <div class="h-16"></div>
+
+    <main class="px-4">
+        <div class="relative mt-2 mb-6">
+            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                <i class="bi bi-search text-gray-400"></i>
+            </div>
+            <input type="text" id="search-input"
+                   class="w-full bg-white border border-gray-100 text-gray-900 text-sm rounded-full focus:ring-primary focus:border-primary block pl-10 p-3 shadow-sm placeholder-gray-400" 
+                   placeholder="搜索商品或课程名...">
+            <button id="search-btn" class="absolute inset-y-1 right-1 bg-primary text-white text-sm font-medium rounded-full px-4 hover:bg-sky-600 transition-colors">
+                搜索
+            </button>
+        </div>
+
+        <div id="filter-bar" class="hidden mb-4 bg-primary-light border border-primary/20 rounded-xl px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <i class="bi bi-funnel text-primary"></i>
+                <span class="text-sm text-primary font-medium">筛选：<strong id="filter-name"></strong></span>
+            </div>
+            <button id="filter-clear" class="text-primary text-xs hover:underline">清除筛选</button>
+        </div>
+
+        <div class="grid grid-cols-4 gap-4 mb-8" id="category-grid">
+            <div class="flex flex-col items-center gap-2 cursor-pointer group category-item" data-category="教材">
+                <div class="w-12 h-12 rounded-2xl bg-orange-100 text-orange-500 flex items-center justify-center text-2xl shadow-sm group-hover:scale-105 transition-transform category-icon">
+                    <i class="bi bi-book"></i>
+                </div>
+                <span class="text-xs font-medium text-slate-600 category-label">教材专区</span>
+            </div>
+            <div class="flex flex-col items-center gap-2 cursor-pointer group category-item" data-category="数码">
+                <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-500 flex items-center justify-center text-2xl shadow-sm group-hover:scale-105 transition-transform category-icon">
+                    <i class="bi bi-laptop"></i>
+                </div>
+                <span class="text-xs font-medium text-slate-600 category-label">数码闲置</span>
+            </div>
+            <div class="flex flex-col items-center gap-2 cursor-pointer group category-item" data-category="生活">
+                <div class="w-12 h-12 rounded-2xl bg-green-100 text-green-500 flex items-center justify-center text-2xl shadow-sm group-hover:scale-105 transition-transform category-icon">
+                    <i class="bi bi-cup-straw"></i>
+                </div>
+                <span class="text-xs font-medium text-slate-600 category-label">生活百货</span>
+            </div>
+            <div class="flex flex-col items-center gap-2 cursor-pointer group category-item" data-category="面交">
+                <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-500 flex items-center justify-center text-2xl shadow-sm group-hover:scale-105 transition-transform category-icon">
+                    <i class="bi bi-geo-alt"></i>
+                </div>
+                <span class="text-xs font-medium text-slate-600 category-label">校内面交</span>
+            </div>
+        </div>
+
+        <div class="mb-8">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-1">
+                    <i class="bi bi-fire text-red-500"></i> 本周热门教材
+                </h2>
+                <span class="text-xs text-gray-500">大家都在找 <i class="bi bi-chevron-right"></i></span>
+            </div>
+            <div class="relative overflow-hidden" id="textbook-scroll-wrapper">
+                <div class="flex gap-3 pb-2 snap-x" id="textbook-list"></div>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-bold text-slate-800" id="product-section-title">最新发布</h2>
+            <span class="text-sm text-gray-500">发现好物 <i class="bi bi-chevron-right text-xs"></i></span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3" id="product-list"></div>
+        
+        <div id="loading" class="flex justify-center py-6 hidden">
+            <div class="loading-spinner"></div>
+        </div>
+
+        <div id="empty-state" class="hidden text-center py-16 text-gray-400">
+            <i class="bi bi-inbox text-5xl block mb-3"></i>
+            <p class="text-sm">暂无商品</p>
+        </div>
+    </main>
+
+    <nav class="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-lg border-t border-gray-100 pb-safe pt-2 px-6 flex justify-between z-40">
+        <a href="index.html" class="flex flex-col items-center gap-1 text-primary">
+            <i class="bi bi-house-door-fill text-xl"></i>
+            <span class="text-[10px] font-medium">首页</span>
+        </a>
+        <a href="chat.html" class="flex flex-col items-center gap-1 text-gray-400 hover:text-primary transition-colors">
+            <div class="relative">
+                <i class="bi bi-chat-dots text-xl"></i>
+                <span class="absolute -top-1 -right-2 bg-red-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full border border-white hidden" id="unread-badge">0</span>
+            </div>
+            <span class="text-[10px] font-medium">消息</span>
+        </a>
+        <a href="profile.html" class="flex flex-col items-center gap-1 text-gray-400 hover:text-primary transition-colors">
+            <i class="bi bi-person text-xl"></i>
+            <span class="text-[10px] font-medium">我的</span>
+        </a>
+    </nav>
+
+    <script src="js/main.js"></script>
+    <script>
+        let currentCategory = '';
+        let currentKeyword = '';
+
+        const categoryNames = {
+            '教材': '教材专区',
+            '数码': '数码闲置',
+            '生活': '生活百货',
+            '面交': '校内面交'
+        };
+
+        function renderProducts(data) {
+            const container = document.getElementById('product-list');
+            container.innerHTML = '';
+            document.getElementById('empty-state').classList.add('hidden');
+
+            if (!data || data.length === 0) {
+                document.getElementById('empty-state').classList.remove('hidden');
+                return;
+            }
+
+            data.forEach(item => {
+                const card = document.createElement('a');
+                card.href = `detail.html?id=${item.id}`;
+                card.className = 'bg-white rounded-xl shadow-sm overflow-hidden flex flex-col group hover:shadow-md transition-shadow cursor-pointer border border-gray-50';
+
+                const imgSrc = (item.images && item.images.length > 0 && !item.images[0].startsWith('http'))
+                    ? item.images[0]
+                    : getLocalImage(item.category);
+
+                const courseTag = item.course_name
+                    ? `<span class="bg-primary-light text-primary text-[10px] px-2 py-0.5 rounded flex items-center gap-1 mt-1.5 w-fit cursor-pointer hover:bg-primary hover:text-white transition-colors" onclick="event.preventDefault(); filterByCourse('${item.course_name}')">
+                        <i class="bi bi-book-half"></i> ${item.course_name}
+                    </span>` : '';
+
+                const catTag = getCategoryTag(item.category);
+
+                card.innerHTML = `
+                    <div class="relative pt-[100%] overflow-hidden bg-gray-100">
+                        <img src="${imgSrc}" alt="${item.title}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <span class="absolute top-2 left-2">${catTag}</span>
+                        <span class="absolute top-2 right-2 bg-black/50 text-white text-[10px] px-1.5 py-0.5 rounded backdrop-blur-sm">${item.condition}</span>
+                    </div>
+                    <div class="p-3 flex flex-col flex-grow">
+                        <h3 class="text-sm font-medium text-slate-800 line-clamp-2 leading-tight h-10 mb-1">${item.title}</h3>
+                        ${courseTag}
+                        <div class="mt-auto pt-2 flex items-end justify-between">
+                            <div class="text-red-500 font-bold text-lg"><span class="text-xs font-normal">¥</span>${parseFloat(item.sell_price).toFixed(2)}</div>
+                        </div>
+                        <div class="mt-2 flex items-center justify-between text-[10px] text-gray-400">
+                            <span class="flex items-center gap-1"><i class="bi bi-geo-alt-fill"></i>${item.seller_campus || '未知校区'}</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function loadItems(params = {}) {
+            const query = new URLSearchParams(params).toString();
+            const url = '/api/items/' + (query ? '?' + query : '');
+            try {
+                const resp = await fetch(url, { credentials: 'include' });
+                const data = await resp.json();
+                if (data.items) {
+                    renderProducts(data.items);
+                }
+            } catch (e) {
+                console.error('加载商品失败:', e);
+                renderProducts([]);
+            }
+        }
+
+        function filterByCategory(category) {
+            const allItems = document.querySelectorAll('.category-item');
+            allItems.forEach(el => {
+                el.querySelector('.category-icon').classList.remove('ring-2', 'ring-primary', 'ring-offset-2');
+                el.querySelector('.category-label').classList.remove('text-primary', 'font-bold');
+            });
+
+            if (currentCategory === category) {
+                currentCategory = '';
+                document.getElementById('filter-bar').classList.add('hidden');
+                document.getElementById('page-title').textContent = '校园集市';
+                document.getElementById('product-section-title').textContent = '最新发布';
+                loadItems();
+                return;
+            }
+
+            currentCategory = category;
+            const activeItem = document.querySelector(`.category-item[data-category="${category}"]`);
+            if (activeItem) {
+                activeItem.querySelector('.category-icon').classList.add('ring-2', 'ring-primary', 'ring-offset-2');
+                activeItem.querySelector('.category-label').classList.add('text-primary', 'font-bold');
+            }
+
+            const filterBar = document.getElementById('filter-bar');
+            const filterName = document.getElementById('filter-name');
+            filterBar.classList.remove('hidden');
+            filterName.textContent = categoryNames[category] || category;
+            document.getElementById('page-title').textContent = categoryNames[category] || category;
+            document.getElementById('product-section-title').textContent = categoryNames[category] || category;
+
+            if (category === '面交') {
+                loadItems({ spot: '面交' });
+            } else {
+                loadItems({ category: category });
+            }
+        }
+
+        function filterByCourse(courseName) {
+            const filterBar = document.getElementById('filter-bar');
+            const filterName = document.getElementById('filter-name');
+            filterBar.classList.remove('hidden');
+            filterName.textContent = '课程: ' + courseName;
+            document.getElementById('page-title').textContent = courseName;
+            document.getElementById('product-section-title').textContent = '相关商品';
+            loadItems({ course: courseName });
+        }
+
+        document.querySelectorAll('.category-item').forEach(el => {
+            el.addEventListener('click', () => filterByCategory(el.dataset.category));
+        });
+
+        document.getElementById('filter-clear').addEventListener('click', () => {
+            currentCategory = '';
+            currentKeyword = '';
+            document.getElementById('filter-bar').classList.add('hidden');
+            document.getElementById('page-title').textContent = '校园集市';
+            document.getElementById('product-section-title').textContent = '最新发布';
+            document.getElementById('search-input').value = '';
+
+            document.querySelectorAll('.category-item').forEach(el => {
+                el.querySelector('.category-icon').classList.remove('ring-2', 'ring-primary', 'ring-offset-2');
+                el.querySelector('.category-label').classList.remove('text-primary', 'font-bold');
+            });
+
+            loadItems();
+        });
+
+        document.getElementById('search-btn').addEventListener('click', doSearch);
+        document.getElementById('search-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+
+        function doSearch() {
+            const keyword = document.getElementById('search-input').value.trim();
+            if (!keyword) {
+                currentKeyword = '';
+                document.getElementById('filter-bar').classList.add('hidden');
+                document.getElementById('page-title').textContent = '校园集市';
+                document.getElementById('product-section-title').textContent = '最新发布';
+                loadItems();
+                return;
+            }
+            currentKeyword = keyword;
+            const filterBar = document.getElementById('filter-bar');
+            const filterName = document.getElementById('filter-name');
+            filterBar.classList.remove('hidden');
+            filterName.textContent = '搜索: ' + keyword;
+            document.getElementById('page-title').textContent = '搜索结果';
+            document.getElementById('product-section-title').textContent = '搜索结果';
+            loadItems({ keyword: keyword });
+        }
+
+        function checkUrlFilters() {
+            const params = new URLSearchParams(window.location.search);
+            const course = params.get('course');
+            const category = params.get('category');
+            if (course) filterByCourse(course);
+            else if (category) filterByCategory(category);
+            else loadItems();
+        }
+
+        async function loadTextbookRanking() {
+            try {
+                const resp = await fetch('/api/trending/textbooks', { credentials: 'include' });
+                const data = await resp.json();
+                renderTextbookRanking(data.trending_textbooks || []);
+            } catch (e) {
+                console.error('加载教材排行失败:', e);
+            }
+        }
+
+        function renderTextbookRanking(data) {
+            const container = document.getElementById('textbook-list');
+            container.innerHTML = '';
+            if (!data || data.length === 0) {
+                container.innerHTML = '<div class="text-center text-gray-400 text-xs py-4 w-full">暂无热门教材</div>';
+                return;
+            }
+            const doubled = [...data, ...data];
+            doubled.forEach((book, index) => {
+                const rank = (index % data.length) + 1;
+                const rankBadge = rank <= 3 ? `<span class="absolute top-1 left-1 w-5 h-5 rounded-full ${rank === 1 ? 'bg-red-500' : rank === 2 ? 'bg-orange-500' : 'bg-yellow-500'} text-white text-[10px] font-bold flex items-center justify-center shadow-sm">${rank}</span>` : '';
+                const card = document.createElement('a');
+                card.href = `index.html?course=${encodeURIComponent(book.course_name || '')}`;
+                card.className = 'snap-center shrink-0 w-28 bg-white rounded-xl shadow-sm p-2 flex flex-col items-center gap-2 border border-orange-50 hover:shadow-md transition-shadow';
+                card.innerHTML = `
+                    <div class="relative w-full">
+                        <img src="img/book.svg" class="w-full h-24 object-cover rounded-lg shadow-sm" alt="${book.title}">
+                        ${rankBadge}
+                    </div>
+                    <div class="w-full text-center">
+                        <h3 class="text-xs font-bold text-slate-800 truncate">${book.title}</h3>
+                        <span class="text-[10px] text-orange-500 font-medium mt-1 inline-block">${book.item_count || book.total_views || 0}人正在求购</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        loadTextbookRanking();
+
+        let scrollPaused = false;
+        const scrollWrapper = document.getElementById('textbook-scroll-wrapper');
+        scrollWrapper.addEventListener('mouseenter', () => scrollPaused = true);
+        scrollWrapper.addEventListener('mouseleave', () => scrollPaused = false);
+        scrollWrapper.addEventListener('touchstart', () => scrollPaused = true);
+        scrollWrapper.addEventListener('touchend', () => { setTimeout(() => scrollPaused = false, 2000); });
+
+        function autoScrollTextbooks() {
+            if (scrollPaused) return;
+            const list = document.getElementById('textbook-list');
+            if (!list) return;
+            list.scrollLeft += 1;
+            const halfWidth = list.scrollWidth / 2;
+            if (list.scrollLeft >= halfWidth) list.scrollLeft = 0;
+        }
+        setInterval(autoScrollTextbooks, 40);
+
+        async function checkUnread() {
+            try {
+                const result = await apiFetch('/api/user/messages/unread');
+                if (result.__unauthorized) return;
+                const data = result.data;
+                if (data.code === 200 && data.unread_count > 0) {
+                    const badge = document.getElementById('unread-badge');
+                    if (badge) { badge.textContent = data.unread_count; badge.classList.remove('hidden'); }
+                }
+            } catch (e) {}
+        }
+        checkUnread();
+
+        checkUrlFilters();
+    </script>
+</body>
+</html>

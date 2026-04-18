@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>我卖出的 - 校园集市</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { theme: { extend: { colors: { primary: '#2D9CDB', 'primary-light': '#E8F4FD' } } } }</script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-gray-50 pb-6">
+
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-gray-100 px-4 py-3 flex items-center gap-3">
+        <button onclick="goBack()" class="text-slate-800"><i class="bi bi-chevron-left text-xl"></i></button>
+        <h1 class="text-base font-bold text-slate-800">我卖出的</h1>
+    </header>
+
+    <div class="flex border-b border-gray-200 bg-white px-2">
+        <button class="filter-tab flex-1 py-3 text-sm font-bold text-primary border-b-2 border-primary" data-status="all">全部</button>
+        <button class="filter-tab flex-1 py-3 text-sm font-medium text-gray-400 border-b-2 border-transparent" data-status="待确认">待确认</button>
+        <button class="filter-tab flex-1 py-3 text-sm font-medium text-gray-400 border-b-2 border-transparent" data-status="已完成">已完成</button>
+        <button class="filter-tab flex-1 py-3 text-sm font-medium text-gray-400 border-b-2 border-transparent" data-status="已取消">已取消</button>
+    </div>
+
+    <div class="px-4 mt-4 space-y-3" id="order-list"></div>
+    <div class="text-center py-16 text-gray-300 hidden" id="empty-state">
+        <i class="bi bi-receipt text-5xl block mb-3"></i>
+        <p class="text-sm text-gray-400">你还没有卖出过宝贝</p>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        let allOrders = [];
+        let currentFilter = 'all';
+
+        async function loadOrders() {
+            try {
+                const result = await apiFetch('/api/user/orders/sold');
+                if (result.__unauthorized) { showLoginPrompt('order-list'); return; }
+                const data = result.data;
+                if (data.code === 200) {
+                    allOrders = data.orders;
+                    renderOrders();
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function renderOrders() {
+            const list = document.getElementById('order-list');
+            const empty = document.getElementById('empty-state');
+            const filtered = currentFilter === 'all' ? allOrders : allOrders.filter(o => o.status === currentFilter);
+
+            list.innerHTML = '';
+            if (filtered.length === 0) { empty.classList.remove('hidden'); return; }
+            empty.classList.add('hidden');
+
+            filtered.forEach(order => {
+                const item = order.item;
+                if (!item) return;
+                const imgSrc = (item.images && item.images.length > 0 && !item.images[0].startsWith('http')) ? item.images[0] : getLocalImage(item.category);
+                const statusColors = { '待确认': 'bg-yellow-50 text-yellow-600', '已完成': 'bg-green-50 text-green-600', '已取消': 'bg-gray-100 text-gray-400' };
+                const statusCls = statusColors[order.status] || 'bg-gray-100 text-gray-400';
+                const time = order.created_at ? new Date(order.created_at).toLocaleDateString('zh-CN') : '';
+
+                let actionBtns = '';
+                if (order.status === '待确认') {
+                    actionBtns = `<div class="flex gap-2 mt-2">
+                        <button onclick="event.preventDefault(); completeOrder(${order.id}, ${item.id})" class="text-xs bg-primary-light text-primary px-3 py-1.5 rounded-lg hover:bg-primary hover:text-white transition-colors font-medium"><i class="bi bi-check-circle"></i> 确认成交</button>
+                        <button onclick="event.preventDefault(); cancelOrder(${item.id})" class="text-xs bg-gray-50 text-gray-500 px-3 py-1.5 rounded-lg hover:bg-gray-100 transition-colors font-medium"><i class="bi bi-x-circle"></i> 拒绝</button>
+                    </div>`;
+                }
+
+                const card = document.createElement('a');
+                card.href = `detail.html?id=${item.id}`;
+                card.className = 'flex gap-3 bg-white p-3 rounded-xl border border-gray-50 hover:shadow-sm transition-shadow';
+                card.innerHTML = `
+                    <img src="${imgSrc}" class="w-20 h-20 object-cover rounded-xl shrink-0">
+                    <div class="flex-1 min-w-0 flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-sm font-medium text-slate-800 line-clamp-1">${item.title}</h3>
+                            <div class="flex items-center gap-2 mt-1">
+                                <span class="text-[10px] ${statusCls} px-1.5 py-0.5 rounded">${order.status}</span>
+                                <span class="text-[10px] text-gray-400">${time}</span>
+                                <span class="text-[10px] text-gray-400">买家: ${order.buyer ? order.buyer.username : '未知'}</span>
+                            </div>
+                        </div>
+                        <span class="text-red-500 font-bold text-sm">¥${order.final_price ? parseFloat(order.final_price).toFixed(2) : '—'}</span>
+                        ${actionBtns}
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        async function completeOrder(orderId, itemId) {
+            if (!confirm('确认完成交易？')) return;
+            try {
+                const result = await apiFetch('/api/trade/complete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item_id: itemId }) });
+                if (result.__unauthorized) { showToast('请先登录'); return; }
+                const data = result.data;
+                if (data.code === 200) { showToast('交易完成'); loadOrders(); } else { showToast(data.message || '操作失败'); }
+            } catch (e) { showToast('操作失败'); }
+        }
+
+        async function cancelOrder(itemId) {
+            if (!confirm('确定拒绝该交易？商品将恢复在售。')) return;
+            try {
+                const result = await apiFetch('/api/trade/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item_id: itemId }) });
+                if (result.__unauthorized) { showToast('请先登录'); return; }
+                const data = result.data;
+                if (data.code === 200) { showToast('交易已取消'); loadOrders(); } else { showToast(data.message || '操作失败'); }
+            } catch (e) { showToast('操作失败'); }
+        }
+
+        document.querySelectorAll('.filter-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-tab').forEach(b => { b.classList.remove('text-primary', 'border-primary', 'font-bold'); b.classList.add('text-gray-400', 'border-transparent', 'font-medium'); });
+                btn.classList.remove('text-gray-400', 'border-transparent', 'font-medium');
+                btn.classList.add('text-primary', 'border-primary', 'font-bold');
+                currentFilter = btn.dataset.status;
+                renderOrders();
+            });
+        });
+
+        loadOrders();
+    </script>
+</body>
+</html>

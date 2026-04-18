@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>我买到的 - 校园集市</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config={theme:{extend:{colors:{primary:'#2D9CDB','primary-light':'#E8F4FD'}}}}</script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-gray-50 pb-6">
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-gray-100 px-4 py-3 flex items-center gap-3">
+        <button onclick="goBack()" class="text-slate-800"><i class="bi bi-chevron-left text-xl"></i></button>
+        <h1 class="text-base font-bold text-slate-800">我买到的</h1>
+    </header>
+    <div class="flex border-b border-gray-200 bg-white px-2">
+        <button class="filter-tab flex-1 py-3 text-sm font-bold text-primary border-b-2 border-primary" data-status="all">全部</button>
+        <button class="filter-tab flex-1 py-3 text-sm font-medium text-gray-400 border-b-2 border-transparent" data-status="待确认">待确认</button>
+        <button class="filter-tab flex-1 py-3 text-sm font-medium text-gray-400 border-b-2 border-transparent" data-status="已完成">已完成</button>
+        <button class="filter-tab flex-1 py-3 text-sm font-medium text-gray-400 border-b-2 border-transparent" data-status="已取消">已取消</button>
+    </div>
+    <div class="px-4 mt-4 space-y-3" id="order-list"></div>
+    <div class="text-center py-16 text-gray-300 hidden" id="empty-state"><i class="bi bi-bag-check text-5xl block mb-3"></i><p class="text-sm text-gray-400">你还没有买到过宝贝</p></div>
+    <script src="js/main.js"></script>
+    <script>
+        let allOrders=[],currentFilter='all';
+        async function loadOrders(){try{const result=await apiFetch('/api/user/orders/bought');if(result.__unauthorized){showLoginPrompt('order-list');return}const d=result.data;if(d.code===200){allOrders=d.orders;renderOrders()}}catch(e){console.error(e)}}
+        function renderOrders(){const l=document.getElementById('order-list'),e=document.getElementById('empty-state'),f=currentFilter==='all'?allOrders:allOrders.filter(o=>o.status===currentFilter);l.innerHTML='';if(f.length===0){e.classList.remove('hidden');return}e.classList.add('hidden');f.forEach(o=>{const it=o.item;if(!it)return;const img=it.images&&it.images.length>0&&!it.images[0].startsWith('http')?it.images[0]:getLocalImage(it.category);const sc={'待确认':'bg-yellow-50 text-yellow-600','已完成':'bg-green-50 text-green-600','已取消':'bg-gray-100 text-gray-400'};const cls=sc[o.status]||'bg-gray-100 text-gray-400';const t=o.created_at?new Date(o.created_at).toLocaleDateString('zh-CN'):'';const c=document.createElement('a');c.href=`detail.html?id=${it.id}`;c.className='flex gap-3 bg-white p-3 rounded-xl border border-gray-50 hover:shadow-sm transition-shadow';c.innerHTML=`<img src="${img}" class="w-20 h-20 object-cover rounded-xl shrink-0"><div class="flex-1 min-w-0 flex flex-col justify-between"><div><h3 class="text-sm font-medium text-slate-800 line-clamp-1">${it.title}</h3><div class="flex items-center gap-2 mt-1"><span class="text-[10px] ${cls} px-1.5 py-0.5 rounded">${o.status}</span><span class="text-[10px] text-gray-400">${t}</span><span class="text-[10px] text-gray-400">卖家: ${o.seller?o.seller.username:'未知'}</span></div></div><span class="text-red-500 font-bold text-sm">¥${o.final_price?parseFloat(o.final_price).toFixed(2):'—'}</span></div>`;l.appendChild(c)})}
+        document.querySelectorAll('.filter-tab').forEach(b=>{b.addEventListener('click',()=>{document.querySelectorAll('.filter-tab').forEach(x=>{x.classList.remove('text-primary','border-primary','font-bold');x.classList.add('text-gray-400','border-transparent','font-medium')});b.classList.remove('text-gray-400','border-transparent','font-medium');b.classList.add('text-primary','border-primary','font-bold');currentFilter=b.dataset.status;renderOrders()})});
+        loadOrders();
+    </script>
+</body>
+</html>

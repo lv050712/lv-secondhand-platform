@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>消息 - 校园集市</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { primary: '#0ea5e9', 'primary-light': '#e0f2fe', secondary: '#10b981' } } }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-slate-50 pb-24">
+
+    <header class="fixed top-0 left-0 right-0 z-40 bg-white/70 backdrop-blur-md border-b border-gray-100 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2" id="header-left">
+            <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xl shadow-sm">M</div>
+            <h1 class="text-lg font-bold text-slate-800 tracking-tight" id="page-title">消息</h1>
+        </div>
+        <div id="header-right"></div>
+    </header>
+
+    <div class="h-16"></div>
+
+    <main class="px-4" id="chat-main">
+        <div class="text-center py-16 text-gray-400" id="chat-empty">
+            <i class="bi bi-chat-square-text text-5xl block mb-3"></i>
+            <p class="text-sm">暂无消息</p>
+            <p class="text-xs mt-1">在商品详情页点击"私聊"即可发起对话</p>
+        </div>
+        <div id="conversation-list" class="space-y-2"></div>
+    </main>
+
+    <nav class="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-lg border-t border-gray-100 pb-safe pt-2 px-6 flex justify-between z-40">
+        <a href="index.html" class="flex flex-col items-center gap-1 text-gray-400 hover:text-primary transition-colors">
+            <i class="bi bi-house-door text-xl"></i>
+            <span class="text-[10px] font-medium">首页</span>
+        </a>
+        <a href="chat.html" class="flex flex-col items-center gap-1 text-primary">
+            <div class="relative">
+                <i class="bi bi-chat-dots-fill text-xl"></i>
+                <span class="absolute -top-1 -right-2 bg-red-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full border border-white hidden" id="unread-badge">0</span>
+            </div>
+            <span class="text-[10px] font-medium">消息</span>
+        </a>
+        <a href="profile.html" class="flex flex-col items-center gap-1 text-gray-400 hover:text-primary transition-colors">
+            <i class="bi bi-person text-xl"></i>
+            <span class="text-[10px] font-medium">我的</span>
+        </a>
+    </nav>
+
+    <script src="js/main.js"></script>
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const targetUserId = params.get('user_id');
+        const targetUserName = params.get('name') || '卖家';
+        const itemId = params.get('item_id');
+
+        let chatPollingInterval = null;
+
+        if (targetUserId) {
+            showChatView();
+        } else {
+            loadConversationList();
+        }
+
+        async function loadConversationList() {
+            const userInfo = getUserInfo();
+            if (!userInfo) {
+                document.getElementById('chat-main').innerHTML = '<div class="text-center py-16 text-gray-400"><p class="text-sm">请先<a href="/login.html" class="text-primary font-bold">登录</a>查看消息</p></div>';
+                return;
+            }
+
+            try {
+                const result = await apiFetch('/api/user/messages/conversations');
+                if (result.__unauthorized) {
+                    document.getElementById('chat-main').innerHTML = '<div class="text-center py-16 text-gray-400"><p class="text-sm">请先<a href="/login.html" class="text-primary font-bold">登录</a>查看消息</p></div>';
+                    return;
+                }
+                const data = result.data;
+                if (data.code === 200) {
+                    renderConversationList(data.conversations);
+                }
+            } catch (e) {
+                console.error('加载会话列表失败:', e);
+            }
+        }
+
+        function renderConversationList(conversations) {
+            const emptyEl = document.getElementById('chat-empty');
+            const listEl = document.getElementById('conversation-list');
+
+            if (!conversations || conversations.length === 0) {
+                if (emptyEl) emptyEl.style.display = 'block';
+                listEl.innerHTML = '';
+                return;
+            }
+
+            if (emptyEl) emptyEl.style.display = 'none';
+
+            listEl.innerHTML = conversations.map(conv => {
+                const avatarSrc = getAvatarUrl(conv.avatar_url);
+                const timeStr = conv.last_time ? formatTime(conv.last_time) : '';
+                const unreadBadge = conv.unread_count > 0
+                    ? `<span class="bg-red-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center shrink-0">${conv.unread_count}</span>`
+                    : '';
+                const lastMsg = conv.last_message
+                    ? (conv.last_message.length > 20 ? conv.last_message.substring(0, 20) + '...' : conv.last_message)
+                    : '';
+
+                return `
+                    <a href="chat.html?user_id=${conv.user_id}&name=${encodeURIComponent(conv.username)}" class="flex items-center gap-3 bg-white p-3 rounded-xl shadow-sm border border-gray-50 hover:bg-gray-50 transition-colors">
+                        <img src="${avatarSrc}" class="w-12 h-12 rounded-full shrink-0 bg-gray-100 border border-gray-100">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-sm font-bold text-slate-800">${conv.username}</h3>
+                                <span class="text-[10px] text-gray-400">${timeStr}</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1 truncate">${lastMsg}</p>
+                        </div>
+                        ${unreadBadge}
+                    </a>
+                `;
+            }).join('');
+        }
+
+        function formatTime(isoStr) {
+            try {
+                const date = new Date(isoStr);
+                const now = new Date();
+                const diffMs = now - date;
+                const diffMin = Math.floor(diffMs / 60000);
+
+                if (diffMin < 1) return '刚刚';
+                if (diffMin < 60) return diffMin + '分钟前';
+
+                const diffHour = Math.floor(diffMin / 60);
+                if (diffHour < 24) return diffHour + '小时前';
+
+                const diffDay = Math.floor(diffHour / 24);
+                if (diffDay < 7) return diffDay + '天前';
+
+                return date.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' });
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function showChatView() {
+            document.getElementById('page-title').textContent = targetUserName;
+            document.getElementById('header-left').innerHTML = `
+                <button onclick="goBack()" class="text-slate-800 hover:text-primary transition-colors">
+                    <i class="bi bi-chevron-left text-xl"></i>
+                </button>
+                <h1 class="text-lg font-bold text-slate-800 tracking-tight">${targetUserName}</h1>
+            `;
+
+            document.querySelector('nav').style.display = 'none';
+
+            document.getElementById('chat-main').innerHTML = `
+                <div class="flex flex-col h-[calc(100vh-4rem)]">
+                    <div class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50 rounded-xl" id="msg-list"></div>
+                    <div class="flex gap-2 pt-3">
+                        <input type="text" id="msg-input" class="flex-1 bg-white border border-gray-200 rounded-full px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" placeholder="输入消息...">
+                        <button onclick="sendMsg()" class="bg-primary text-white w-10 h-10 rounded-full flex items-center justify-center shrink-0 shadow-md shadow-primary/30 hover:bg-sky-600 active:scale-95 transition-all">
+                            <i class="bi bi-send-fill text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('msg-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') sendMsg();
+            });
+
+            loadMessages();
+            chatPollingInterval = setInterval(loadMessages, 3000);
+        }
+
+        async function loadMessages() {
+            try {
+                const result = await apiFetch('/api/user/messages/' + targetUserId);
+                if (result.__unauthorized) return;
+                const data = result.data;
+                if (data.code === 200) {
+                    renderMessages(data.messages);
+                }
+            } catch (e) {
+                console.error('加载消息失败:', e);
+            }
+        }
+
+        function renderMessages(messages) {
+            const list = document.getElementById('msg-list');
+            if (!list) return;
+            const wasAtBottom = list.scrollTop + list.clientHeight >= list.scrollHeight - 20;
+            const myId = JSON.parse(localStorage.getItem('userInfo') || '{}').id;
+
+            list.innerHTML = messages.map(m => {
+                const isMine = m.sender_id === myId;
+                const time = m.created_at ? new Date(m.created_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : '';
+                const avatarSrc = getAvatarUrl(m.sender_avatar);
+                if (isMine) {
+                    return `<div class="flex justify-end"><div class="bg-primary text-white text-sm p-3 rounded-2xl rounded-tr-sm max-w-[75%] break-words shadow-sm"><div>${m.content}</div><div class="text-[10px] text-white/60 mt-1 text-right">${time}</div></div></div>`;
+                } else {
+                    return `<div class="flex justify-start gap-2"><img src="${avatarSrc}" class="w-8 h-8 rounded-full shrink-0 bg-gray-100"><div class="bg-white text-sm text-slate-800 p-3 rounded-2xl rounded-tl-sm max-w-[75%] break-words shadow-sm"><div>${m.content}</div><div class="text-[10px] text-gray-400 mt-1">${time}</div></div></div>`;
+                }
+            }).join('');
+
+            if (wasAtBottom) list.scrollTop = list.scrollHeight;
+        }
+
+        async function sendMsg() {
+            const input = document.getElementById('msg-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const myId = JSON.parse(localStorage.getItem('userInfo') || '{}').id;
+            if (parseInt(targetUserId) === myId) {
+                showToast('不能给自己发消息');
+                return;
+            }
+
+            input.value = '';
+
+            try {
+                const result = await apiFetch('/api/trade/message', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ receiver_id: parseInt(targetUserId), content: text, item_id: itemId ? parseInt(itemId) : null })
+                });
+                if (result.__unauthorized) { showToast('请先登录'); return; }
+                const data = result.data;
+                if (data.code === 200) {
+                    loadMessages();
+                } else {
+                    showToast(data.message || '发送失败');
+                }
+            } catch (e) {
+                console.error('发送消息失败:', e);
+                showToast('发送失败: ' + e.message);
+            }
+        }
+
+        async function checkUnread() {
+            try {
+                const result = await apiFetch('/api/user/messages/unread');
+                if (result.__unauthorized) return;
+                const data = result.data;
+                if (data.code === 200 && data.unread_count > 0) {
+                    const badge = document.getElementById('unread-badge');
+                    if (badge) { badge.textContent = data.unread_count; badge.classList.remove('hidden'); }
+                }
+            } catch (e) {}
+        }
+        checkUnread();
+
+        window.addEventListener('beforeunload', () => {
+            if (chatPollingInterval) clearInterval(chatPollingInterval);
+        });
+    </script>
+</body>
+</html>

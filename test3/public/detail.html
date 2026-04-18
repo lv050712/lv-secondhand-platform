@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>商品详情 - 校园集市</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { primary: '#0ea5e9', 'primary-light': '#e0f2fe', secondary: '#10b981' } } }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-slate-50 pb-24">
+
+    <header class="fixed top-0 left-0 right-0 z-40 bg-white/70 backdrop-blur-md border-b border-gray-100 px-4 py-3 flex items-center justify-between">
+        <button onclick="goBack()" class="text-slate-800 hover:text-primary transition-colors">
+            <i class="bi bi-chevron-left text-xl"></i>
+        </button>
+        <h1 class="text-base font-bold text-slate-800">商品详情</h1>
+        <button class="text-slate-800 hover:text-primary transition-colors">
+            <i class="bi bi-share text-xl"></i>
+        </button>
+    </header>
+
+    <div class="h-14"></div>
+
+    <div class="relative h-72 overflow-x-auto snap-x snap-mandatory flex scroll-smooth" id="carousel">
+    </div>
+
+    <div class="flex justify-center gap-1.5 py-3" id="carousel-dots">
+    </div>
+
+    <div class="px-4" id="item-info">
+        <div class="text-center py-10 text-gray-400">
+            <div class="loading-spinner mx-auto mb-3"></div>
+            <p class="text-sm">加载中...</p>
+        </div>
+    </div>
+
+    <div class="bg-white p-4 mx-4 rounded-2xl shadow-sm mb-3 border border-gray-50" id="trade-spot-section" style="display:none;">
+        <h3 class="font-bold text-slate-800 mb-3 text-sm">面交信息</h3>
+        <div class="flex items-start gap-3 bg-secondary/10 p-3 rounded-xl border border-secondary/20">
+            <div class="w-8 h-8 rounded-full bg-secondary text-white flex items-center justify-center shrink-0 shadow-sm shadow-secondary/30">
+                <i class="bi bi-geo-alt-fill"></i>
+            </div>
+            <div class="flex-1">
+                <div class="font-medium text-slate-800 text-sm flex items-center gap-2" id="trade-spot-text">
+                </div>
+                <p class="text-xs text-gray-500 mt-1 leading-relaxed">卖家期望在此地点当面交易，支持当面验货。</p>
+            </div>
+            <button onclick="openCampusMap()" class="shrink-0 w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center hover:bg-primary/20 transition-colors" title="查看校园地图">
+                <i class="bi bi-map text-lg"></i>
+            </button>
+        </div>
+    </div>
+
+    <a href="javascript:void(0)" onclick="goToSellerProfile()" class="bg-white p-4 mx-4 rounded-2xl shadow-sm mb-3 flex items-center justify-between border border-gray-50 hover:shadow-md transition-shadow" id="seller-section" style="display:none;">
+        <div class="flex items-center gap-3">
+            <div class="relative">
+                <img src="img/avatar1.svg" alt="avatar" class="w-12 h-12 rounded-full border-2 border-gray-100" id="seller-avatar">
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h3 class="font-bold text-slate-800 text-sm" id="seller-name"></h3>
+                </div>
+                <div class="flex items-center gap-1 mt-1 text-xs">
+                    <span class="text-gray-500" id="seller-campus"></span>
+                </div>
+            </div>
+        </div>
+        <button onclick="event.stopPropagation(); toggleFollow()" id="follow-btn" class="text-xs bg-primary text-white px-3 py-1.5 rounded-full font-medium hover:bg-sky-600 transition-colors hidden">
+            <i class="bi bi-plus-lg"></i> 关注
+        </button>
+    </a>
+
+    <div id="campus-map-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeCampusMap()"></div>
+        <div class="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl max-h-[75vh] flex flex-col transform transition-transform translate-y-full" id="campus-map-content">
+            <div class="p-4 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 flex items-center gap-2"><i class="bi bi-map text-primary"></i> 校园自提点示意图</h3>
+                <button onclick="closeCampusMap()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="flex-1 overflow-auto p-4">
+                <svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto rounded-xl border border-gray-100 shadow-inner bg-green-50">
+                    <rect x="0" y="0" width="600" height="400" fill="#f0fdf4" rx="12"/>
+                    <rect x="0" y="180" width="600" height="40" fill="#e2e8f0" rx="4"/>
+                    <rect x="280" y="0" width="40" height="400" fill="#e2e8f0" rx="4"/>
+                    <text x="300" y="205" text-anchor="middle" font-size="10" fill="#94a3b8">主 路</text>
+                    <circle cx="100" cy="100" r="25" fill="#86efac" opacity="0.5"/>
+                    <circle cx="500" cy="100" r="20" fill="#86efac" opacity="0.5"/>
+                    <circle cx="150" cy="320" r="30" fill="#86efac" opacity="0.5"/>
+                    <rect x="50" y="40" width="160" height="100" fill="#dbeafe" stroke="#3b82f6" stroke-width="2" rx="8"/>
+                    <text x="130" y="80" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e40af">📚 图书馆</text>
+                    <text x="130" y="100" text-anchor="middle" font-size="10" fill="#3b82f6">一楼咖啡厅</text>
+                    <circle cx="130" cy="120" r="8" fill="#ef4444"><animate attributeName="r" values="6;10;6" dur="1.5s" repeatCount="indefinite"/></circle>
+                    <circle cx="130" cy="120" r="4" fill="#ffffff"/>
+                    <text x="130" y="135" text-anchor="middle" font-size="9" fill="#ef4444" font-weight="bold">📍 交易地点</text>
+                    <rect x="380" y="40" width="160" height="90" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" rx="8"/>
+                    <text x="460" y="80" text-anchor="middle" font-size="14" font-weight="bold" fill="#92400e">🍽️ 一食堂</text>
+                    <text x="460" y="100" text-anchor="middle" font-size="10" fill="#d97706">门口小广场</text>
+                    <rect x="50" y="240" width="120" height="80" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2" rx="8"/>
+                    <text x="110" y="280" text-anchor="middle" font-size="13" font-weight="bold" fill="#5b21b6">🏫 教学楼A</text>
+                    <rect x="200" y="260" width="100" height="70" fill="#fce7f3" stroke="#ec4899" stroke-width="2" rx="8"/>
+                    <text x="250" y="295" text-anchor="middle" font-size="13" font-weight="bold" fill="#9d174d">🏫 教学楼B</text>
+                    <rect x="380" y="240" width="160" height="80" fill="#dcfce7" stroke="#22c55e" stroke-width="2" rx="8"/>
+                    <text x="460" y="278" text-anchor="middle" font-size="13" font-weight="bold" fill="#166534">📦 菜鸟驿站</text>
+                    <ellipse cx="460" cy="170" rx="60" ry="30" fill="#d1fae5" stroke="#34d399" stroke-width="2"/>
+                    <text x="460" y="175" text-anchor="middle" font-size="11" font-weight="bold" fill="#065f46">⚽ 操场</text>
+                    <rect x="10" y="365" width="580" height="30" fill="white" opacity="0.8" rx="6"/>
+                    <circle cx="40" cy="380" r="5" fill="#ef4444"/><text x="52" y="384" font-size="9" fill="#64748b">交易地点</text>
+                    <rect x="120" y="376" width="12" height="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1" rx="2"/><text x="138" y="384" font-size="9" fill="#64748b">图书馆</text>
+                    <rect x="200" y="376" width="12" height="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1" rx="2"/><text x="218" y="384" font-size="9" fill="#64748b">食堂</text>
+                    <rect x="270" y="376" width="12" height="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1" rx="2"/><text x="288" y="384" font-size="9" fill="#64748b">菜鸟驿站</text>
+                    <rect x="360" y="376" width="12" height="8" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1" rx="2"/><text x="378" y="384" font-size="9" fill="#64748b">教学楼</text>
+                </svg>
+                <p class="text-xs text-gray-400 mt-3 text-center">* 此为校园示意图，仅供参考，非真实地图</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-lg border-t border-gray-100 px-4 py-3 flex items-center gap-3 z-40" id="bottom-bar">
+        <button onclick="toggleWishlist()" class="flex flex-col items-center gap-0.5 text-gray-500 hover:text-red-500 transition-colors" id="wishlist-btn">
+            <i class="bi bi-heart text-xl"></i>
+            <span class="text-[10px]">收藏</span>
+        </button>
+        <a href="#" class="flex-1 bg-secondary hover:bg-emerald-600 text-white font-bold py-3 rounded-xl text-center shadow-md shadow-secondary/30 transition-all active:scale-[0.98] flex items-center justify-center gap-2" id="chat-btn">
+            <i class="bi bi-chat-dots"></i> 💬 私聊卖家
+        </a>
+        <button onclick="reserveItem()" class="flex-1 bg-primary hover:bg-sky-600 text-white font-bold py-3 rounded-xl text-center shadow-md shadow-primary/30 transition-all active:scale-[0.98]" id="reserve-btn">
+            立即购买
+        </button>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        let currentItem = null;
+        let isWishlisted = false;
+        let isFollowing = false;
+
+        async function loadItemDetail() {
+            const params = new URLSearchParams(window.location.search);
+            const itemId = params.get('id');
+            if (!itemId) {
+                document.getElementById('item-info').innerHTML = '<div class="text-center py-10 text-gray-400"><p class="text-sm">商品不存在</p></div>';
+                return;
+            }
+
+            try {
+                const resp = await fetch('/api/items/' + itemId, { credentials: 'include' });
+                const data = await resp.json();
+                if (data.item) {
+                    currentItem = data.item;
+                    renderItem(data.item);
+                } else {
+                    document.getElementById('item-info').innerHTML = '<div class="text-center py-10 text-gray-400"><p class="text-sm">商品不存在</p></div>';
+                }
+            } catch (e) {
+                console.error('加载商品详情失败:', e);
+                document.getElementById('item-info').innerHTML = '<div class="text-center py-10 text-gray-400"><p class="text-sm">加载失败</p></div>';
+            }
+        }
+
+        function renderItem(item) {
+            const images = item.images && item.images.length > 0
+                ? item.images.filter(img => !img.startsWith('http'))
+                : [getLocalImage(item.category)];
+
+            if (images.length === 0) images.push(getLocalImage(item.category));
+
+            const carousel = document.getElementById('carousel');
+            const dots = document.getElementById('carousel-dots');
+            carousel.innerHTML = images.map(img =>
+                `<div class="snap-center shrink-0 w-full h-full relative">
+                    <img src="${img}" class="w-full h-full object-cover">
+                </div>`
+            ).join('');
+            dots.innerHTML = images.map((_, i) =>
+                `<span class="w-2 h-2 rounded-full ${i === 0 ? 'bg-primary' : 'bg-gray-300'} transition-all"></span>`
+            ).join('');
+
+            if (images.length > 1) {
+                carousel.addEventListener('scroll', () => {
+                    const index = Math.round(carousel.scrollLeft / carousel.offsetWidth);
+                    Array.from(dots.children).forEach((dot, i) => {
+                        dot.className = i === index ? 'w-2 h-2 rounded-full bg-primary transition-all' : 'w-2 h-2 rounded-full bg-gray-300 transition-all';
+                    });
+                });
+            }
+
+            const catTag = getCategoryTag(item.category);
+            const courseTag = item.course_name
+                ? `<a href="index.html?course=${encodeURIComponent(item.course_name)}" class="bg-primary-light text-primary hover:bg-primary hover:text-white transition-colors text-xs px-2 py-1 rounded flex items-center gap-1 font-medium shadow-sm">
+                    <i class="bi bi-book"></i> 适用: ${item.course_name} <i class="bi bi-chevron-right text-[10px]"></i>
+                </a>
+                <a href="index.html?course=${encodeURIComponent(item.course_name)}" class="bg-orange-50 text-orange-600 hover:bg-orange-100 transition-colors text-xs px-2 py-1 rounded flex items-center gap-1 font-medium">
+                    <i class="bi bi-diagram-3"></i> 同课程商品 <i class="bi bi-chevron-right text-[10px]"></i>
+                </a>` : '';
+
+            document.getElementById('item-info').innerHTML = `
+                <div class="flex items-end gap-2 mb-2">
+                    <span class="text-red-500 font-black text-3xl tracking-tight"><span class="text-sm font-normal">¥</span>${parseFloat(item.sell_price).toFixed(2)}</span>
+                    ${item.price ? `<span class="text-gray-400 text-xs line-through mb-1">原价 ¥${parseFloat(item.price).toFixed(2)}</span>` : ''}
+                </div>
+                <h1 class="text-lg font-bold text-slate-800 leading-snug mb-2">${item.title}</h1>
+                <div class="flex flex-wrap gap-2 mt-3">
+                    <span class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded">${item.condition}</span>
+                    ${catTag}
+                    ${courseTag}
+                </div>
+                <p class="text-sm text-gray-600 mt-4 leading-relaxed">${item.description || '暂无描述'}</p>
+            `;
+
+            if (item.trade_spot) {
+                document.getElementById('trade-spot-section').style.display = 'block';
+                document.getElementById('trade-spot-text').innerHTML = `
+                    ${item.seller_campus || ''} - ${item.trade_spot}
+                    <span class="bg-secondary text-white text-[10px] px-1.5 py-0.5 rounded font-medium">距离较近</span>
+                `;
+            }
+
+            if (item.seller) {
+                document.getElementById('seller-section').style.display = 'block';
+                document.getElementById('seller-avatar').src = getAvatarUrl(item.seller.avatar_url);
+                document.getElementById('seller-name').textContent = item.seller.username;
+                document.getElementById('seller-campus').textContent = (item.seller.campus_name || '') + ' · 已实名认证';
+
+                const userInfo = getUserInfo();
+                const followBtn = document.getElementById('follow-btn');
+                if (userInfo && item.seller.id !== userInfo.id) {
+                    followBtn.classList.remove('hidden');
+                    checkFollowStatus(item.seller.id);
+                }
+            }
+
+            const chatBtn = document.getElementById('chat-btn');
+            if (item.seller) {
+                chatBtn.href = `chat.html?user_id=${item.seller.id}&name=${encodeURIComponent(item.seller.username)}&item_id=${item.id}`;
+            }
+
+            updateBottomBar(item);
+        }
+
+        function updateBottomBar(item) {
+            const userInfo = getUserInfo();
+            const reserveBtn = document.getElementById('reserve-btn');
+            const chatBtn = document.getElementById('chat-btn');
+            const wishlistBtn = document.getElementById('wishlist-btn');
+            const isOwner = userInfo && item.seller_id === userInfo.id;
+
+            if (item.status === '已售出') {
+                reserveBtn.style.display = 'none';
+                chatBtn.className = 'flex-1 bg-gray-400 text-white font-bold py-3 rounded-xl text-center flex items-center justify-center gap-2';
+                chatBtn.innerHTML = '<i class="bi bi-check-circle"></i> 已售出';
+                chatBtn.removeAttribute('href');
+                chatBtn.style.pointerEvents = 'none';
+                return;
+            }
+
+            if (isOwner) {
+                reserveBtn.style.display = 'none';
+                chatBtn.style.display = 'none';
+                wishlistBtn.style.display = 'none';
+
+                const existingOwnerBtn = document.getElementById('owner-actions');
+                if (existingOwnerBtn) existingOwnerBtn.remove();
+
+                if (item.status === '在售') {
+                    const ownerDiv = document.createElement('div');
+                    ownerDiv.id = 'owner-actions';
+                    ownerDiv.className = 'flex-1 flex gap-2';
+                    ownerDiv.innerHTML = `
+                        <button onclick="updateItemStatus(${item.id}, '已下架')" class="flex-1 bg-red-50 text-red-500 font-bold py-3 rounded-xl text-center hover:bg-red-100 transition-colors">
+                            <i class="bi bi-arrow-down-circle"></i> 下架商品
+                        </button>
+                    `;
+                    document.getElementById('bottom-bar').appendChild(ownerDiv);
+                } else if (item.status === '已下架') {
+                    const ownerDiv = document.createElement('div');
+                    ownerDiv.id = 'owner-actions';
+                    ownerDiv.className = 'flex-1 flex gap-2';
+                    ownerDiv.innerHTML = `
+                        <button onclick="updateItemStatus(${item.id}, '在售')" class="flex-1 bg-green-50 text-green-600 font-bold py-3 rounded-xl text-center hover:bg-green-100 transition-colors">
+                            <i class="bi bi-arrow-up-circle"></i> 重新上架
+                        </button>
+                    `;
+                    document.getElementById('bottom-bar').appendChild(ownerDiv);
+                } else if (item.status === '已预订') {
+                    const ownerDiv = document.createElement('div');
+                    ownerDiv.id = 'owner-actions';
+                    ownerDiv.className = 'flex-1 flex gap-2';
+                    ownerDiv.innerHTML = `
+                        <button onclick="cancelTrade(${item.id})" class="flex-1 bg-gray-100 text-gray-600 font-bold py-3 rounded-xl text-center hover:bg-gray-200 transition-colors">
+                            <i class="bi bi-x-circle"></i> 取消预订
+                        </button>
+                    `;
+                    document.getElementById('bottom-bar').appendChild(ownerDiv);
+                }
+            } else {
+                if (item.status === '已预订') {
+                    reserveBtn.style.display = 'block';
+                    reserveBtn.className = 'flex-1 bg-yellow-500 text-white font-bold py-3 rounded-xl text-center shadow-md shadow-yellow-500/30 transition-all';
+                    reserveBtn.textContent = '已被预订';
+                    reserveBtn.disabled = true;
+                    reserveBtn.style.opacity = '0.7';
+                } else {
+                    reserveBtn.style.display = 'block';
+                    reserveBtn.className = 'flex-1 bg-primary hover:bg-sky-600 text-white font-bold py-3 rounded-xl text-center shadow-md shadow-primary/30 transition-all active:scale-[0.98]';
+                    reserveBtn.textContent = '立即购买';
+                    reserveBtn.disabled = false;
+                    reserveBtn.style.opacity = '1';
+                }
+            }
+        }
+
+        async function updateItemStatus(itemId, newStatus) {
+            const actionText = newStatus === '已下架' ? '下架' : '重新上架';
+            if (!confirm(`确定${actionText}该商品吗？`)) return;
+
+            try {
+                const resp = await fetch(`/api/items/${itemId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ status: newStatus })
+                });
+                const data = await resp.json();
+                if (data.code === 200) {
+                    showToast(`${actionText}成功`);
+                    loadItemDetail();
+                } else {
+                    showToast(data.message || `${actionText}失败`);
+                }
+            } catch (e) {
+                console.error('操作失败:', e);
+                showToast('操作失败: ' + e.message);
+            }
+        }
+
+        async function cancelTrade(itemId) {
+            if (!confirm('确定取消预订？商品将恢复在售状态。')) return;
+
+            try {
+                const result = await apiFetch('/api/trade/cancel', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ item_id: itemId })
+                });
+                if (result.__unauthorized) { showToast('请先登录'); return; }
+                const data = result.data;
+                if (data.code === 200) {
+                    showToast('预订已取消');
+                    loadItemDetail();
+                } else {
+                    showToast(data.message || '操作失败');
+                }
+            } catch (e) {
+                console.error('操作失败:', e);
+                showToast('操作失败: ' + e.message);
+            }
+        }
+
+        function openCampusMap() {
+            const modal = document.getElementById('campus-map-modal');
+            const content = document.getElementById('campus-map-content');
+            modal.classList.remove('hidden');
+            void modal.offsetWidth;
+            content.classList.remove('translate-y-full');
+        }
+
+        function closeCampusMap() {
+            const modal = document.getElementById('campus-map-modal');
+            const content = document.getElementById('campus-map-content');
+            content.classList.add('translate-y-full');
+            setTimeout(() => { modal.classList.add('hidden'); }, 300);
+        }
+
+        async function toggleWishlist() {
+            const userInfo = getUserInfo();
+            if (!userInfo) { showToast('请先登录'); return; }
+            if (!currentItem) return;
+
+            const btn = document.getElementById('wishlist-btn');
+            try {
+                if (isWishlisted) {
+                    const result = await apiFetch('/api/user/favorites/' + currentItem.id, { method: 'DELETE' });
+                    if (result.__unauthorized) { showToast('请先登录'); return; }
+                    const data = result.data;
+                    if (data.code === 200) {
+                        isWishlisted = false;
+                        btn.innerHTML = '<i class="bi bi-heart text-xl"></i><span class="text-[10px]">收藏</span>';
+                        showToast('已取消收藏');
+                    }
+                } else {
+                    const result = await apiFetch('/api/user/favorites', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ item_id: currentItem.id })
+                    });
+                    if (result.__unauthorized) { showToast('请先登录'); return; }
+                    const data = result.data;
+                    if (data.code === 200) {
+                        isWishlisted = true;
+                        btn.innerHTML = '<i class="bi bi-heart-fill text-xl text-red-500"></i><span class="text-[10px] text-red-500">已收藏</span>';
+                        showToast('已加入收藏');
+                    }
+                }
+            } catch (e) { showToast('操作失败'); }
+        }
+
+        function goToSellerProfile() {
+            if (currentItem && currentItem.seller) {
+                window.location.href = 'user_profile.html?user_id=' + currentItem.seller.id;
+            }
+        }
+
+        async function checkFollowStatus(sellerId) {
+            try {
+                const result = await apiFetch('/api/user/is-following/' + sellerId);
+                if (result.__unauthorized) return;
+                const data = result.data;
+                if (data.code === 200) {
+                    isFollowing = data.is_following;
+                    updateFollowBtn();
+                }
+            } catch (e) {}
+        }
+
+        function updateFollowBtn() {
+            const btn = document.getElementById('follow-btn');
+            if (isFollowing) {
+                btn.className = 'text-xs bg-gray-100 text-gray-600 px-3 py-1.5 rounded-full font-medium hover:bg-gray-200 transition-colors';
+                btn.innerHTML = '<i class="bi bi-check-lg"></i> 已关注';
+            } else {
+                btn.className = 'text-xs bg-primary text-white px-3 py-1.5 rounded-full font-medium hover:bg-sky-600 transition-colors';
+                btn.innerHTML = '<i class="bi bi-plus-lg"></i> 关注';
+            }
+        }
+
+        async function toggleFollow() {
+            const userInfo = getUserInfo();
+            if (!userInfo) { showToast('请先登录'); return; }
+            if (!currentItem || !currentItem.seller) return;
+
+            try {
+                if (isFollowing) {
+                    const result = await apiFetch('/api/user/follow/' + currentItem.seller.id, { method: 'DELETE' });
+                    if (result.__unauthorized) { showToast('请先登录'); return; }
+                    const data = result.data;
+                    if (data.code === 200) { isFollowing = false; updateFollowBtn(); showToast('已取消关注'); }
+                } else {
+                    const result = await apiFetch('/api/user/follow', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ followee_id: currentItem.seller.id })
+                    });
+                    if (result.__unauthorized) { showToast('请先登录'); return; }
+                    const data = result.data;
+                    if (data.code === 200) { isFollowing = true; updateFollowBtn(); showToast('关注成功'); }
+                }
+            } catch (e) { showToast('操作失败'); }
+        }
+
+        async function reserveItem() {
+            const userInfo = getUserInfo();
+            if (!userInfo) {
+                showToast('请先登录');
+                setTimeout(() => { window.location.href = '/login.html'; }, 1000);
+                return;
+            }
+
+            if (!currentItem) return;
+
+            if (currentItem.seller_id === userInfo.id) {
+                showToast('不能购买自己的商品');
+                return;
+            }
+
+            window.location.href = '/payment.html?item_id=' + currentItem.id;
+        }
+
+        loadItemDetail();
+    </script>
+</body>
+</html>

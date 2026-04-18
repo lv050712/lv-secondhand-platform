@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>我的 - 校园集市</title>
+    <script>
+        if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.createHash !== 'function') {
+            (function(){
+                function rotl(n,s){return (n<<s)|(n>>> (32-s));}
+                function sha1(msg){
+                    var msgUint8 = new TextEncoder().encode(msg);
+                    var words = [];
+                    for (var i=0;i<msgUint8.length;i++) words[i>>2] |= msgUint8[i] << (24 - (i%4)*8);
+                    var l = msgUint8.length*8;
+                    words[l>>5] |= 0x80 << (24 - l%32);
+                    words[((l+64>>9)<<4)+15] = l;
+                    var H0=0x67452301,H1=0xEFCDAB89,H2=0x98BADCFE,H3=0x10325476,H4=0xC3D2E1F0;
+                    for (var i=0;i<words.length;i+=16){
+                        var a=H0,b=H1,c=H2,d=H3,e=H4;
+                        for (var t=0;t<80;t++){
+                            var w;
+                            if (t<16) w = words[i+t] | 0;
+                            else { w = rotl(words[i+((t-3)&15)] ^ words[i+((t-8)&15)] ^ words[i+((t-14)&15)] ^ words[i+((t)&15)],1); words[i+(t&15)]=w; }
+                            var tmp;
+                            if (t<20) tmp = ((b & c) | ((~b) & d)) + w + 0x5A827999 + rotl(a,5);
+                            else if (t<40) tmp = (b ^ c ^ d) + w + 0x6ED9EBA1 + rotl(a,5);
+                            else if (t<60) tmp = ((b & c) | (b & d) | (c & d)) + w + 0x8F1BBCDC + rotl(a,5);
+                            else tmp = (b ^ c ^ d) + w + 0xCA62C1D6 + rotl(a,5);
+                            e = d; d = c; c = rotl(b,30); b = a; a = (tmp + e) >>> 0;
+                        }
+                        H0 = (H0 + a) >>> 0; H1 = (H1 + b) >>> 0; H2 = (H2 + c) >>> 0; H3 = (H3 + d) >>> 0; H4 = (H4 + e) >>> 0;
+                    }
+                    return [H0,H1,H2,H3,H4].map(function(h){ return ('00000000'+h.toString(16)).slice(-8); }).join('');
+                }
+                globalThis.crypto.createHash = function(alg){
+                    return {
+                        _data: '',
+                        update: function(s){ this._data += (typeof s === 'string' ? s : Array.from(s).map(function(x){ return String.fromCharCode(x); }).join('')); return this; },
+                        digest: function(enc){
+                            alg = (alg||'').toLowerCase();
+                            if (alg.indexOf('sha')===0){
+                                var hex = sha1(this._data);
+                                if (enc === 'hex') return hex;
+                                if (enc === 'base64') return btoa(hex.match(/\w\w/g).map(function(h){ return String.fromCharCode(parseInt(h,16)); }).join(''));
+                                return new Uint8Array(hex.match(/\w\w/g).map(function(h){ return parseInt(h,16); }));
+                            }
+                            throw new Error('Unsupported algorithm: ' + alg);
+                        }
+                    };
+                };
+            })();
+        }
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { primary: '#0ea5e9', 'primary-light': '#e0f2fe', secondary: '#10b981' },
+                    borderRadius: { 'xl': '1rem', '2xl': '1.5rem' }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .tab-content { display: none; animation: fadeIn 0.25s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .section-title { font-size: 0.75rem; color: #94a3b8; font-weight: 600; padding: 0.5rem 0; }
+    </style>
+</head>
+<body class="bg-gray-50 pb-24">
+
+    <div class="relative overflow-hidden" style="background: linear-gradient(135deg, #2D9CDB 0%, #56CCF2 100%);">
+        <div class="absolute top-0 right-0 w-40 h-40 bg-white/5 rounded-full -mr-16 -mt-16"></div>
+        <div class="absolute bottom-0 left-0 w-28 h-28 bg-white/5 rounded-full -ml-10 -mb-10"></div>
+        <div class="relative z-10 px-5 pt-12 pb-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="relative cursor-pointer group" onclick="window.location.href='user_profile.html'">
+                        <img src="img/avatar1.svg" alt="头像" class="w-16 h-16 rounded-full border-2 border-white/60 shadow-lg bg-white/20" id="profile-avatar">
+                        <div class="absolute inset-0 bg-black/20 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            <i class="bi bi-camera text-white text-sm"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-white" id="profile-name">未登录</h2>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="bg-white/20 text-white text-[10px] px-2 py-0.5 rounded-full" id="profile-campus">未设置校区</span>
+                            <span class="bg-white/20 text-white text-[10px] px-2 py-0.5 rounded-full flex items-center gap-0.5">
+                                <i class="bi bi-patch-check-fill text-yellow-300"></i> 已认证
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="openSettingsMenu()" class="w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center hover:bg-white/25 transition-colors">
+                    <i class="bi bi-gear text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="px-4 -mt-3">
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
+            <div class="grid grid-cols-4 gap-2 text-center">
+                <a href="javascript:void(0)" onclick="switchTab('published')" class="flex flex-col items-center gap-1 py-1">
+                    <span class="text-lg font-bold text-slate-800" id="stat-published">0</span>
+                    <span class="text-[10px] text-gray-500">已发布</span>
+                </a>
+                <a href="javascript:void(0)" onclick="switchTab('sold')" class="flex flex-col items-center gap-1 py-1">
+                    <span class="text-lg font-bold text-slate-800" id="stat-sold">0</span>
+                    <span class="text-[10px] text-gray-500">已卖出</span>
+                </a>
+                <a href="javascript:void(0)" onclick="switchTab('bought')" class="flex flex-col items-center gap-1 py-1">
+                    <span class="text-lg font-bold text-slate-800" id="stat-bought">0</span>
+                    <span class="text-[10px] text-gray-500">已买到</span>
+                </a>
+                <a href="javascript:void(0)" onclick="switchTab('wishlist')" class="flex flex-col items-center gap-1 py-1">
+                    <span class="text-lg font-bold text-slate-800" id="stat-wishlist">0</span>
+                    <span class="text-[10px] text-gray-500">收藏</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="px-4 mt-4">
+        <div class="flex border-b border-gray-200 bg-white rounded-t-xl overflow-hidden">
+            <button class="tab-btn flex-1 py-3 text-sm font-bold text-primary border-b-2 border-primary" data-tab="published">我发布的</button>
+            <button class="tab-btn flex-1 py-3 text-sm font-medium text-gray-400 border-b-2 border-transparent" data-tab="sold">我卖出的</button>
+            <button class="tab-btn flex-1 py-3 text-sm font-medium text-gray-400 border-b-2 border-transparent" data-tab="bought">我买到的</button>
+            <button class="tab-btn flex-1 py-3 text-sm font-medium text-gray-400 border-b-2 border-transparent" data-tab="wishlist">心愿单</button>
+        </div>
+
+        <div class="bg-white rounded-b-xl border-x border-b border-gray-100">
+            <div id="tab-published" class="tab-content active p-4 space-y-3">
+                <div class="text-center py-12 text-gray-300" id="published-empty">
+                    <i class="bi bi-box-seam text-5xl block mb-3"></i>
+                    <p class="text-sm text-gray-400">暂无发布的商品</p>
+                    <a href="post.html" class="inline-block mt-3 text-xs text-primary font-medium hover:underline">去发布 →</a>
+                </div>
+            </div>
+
+            <div id="tab-sold" class="tab-content p-4 space-y-3">
+                <div class="text-center py-12 text-gray-300" id="sold-empty">
+                    <i class="bi bi-receipt text-5xl block mb-3"></i>
+                    <p class="text-sm text-gray-400">暂无卖出记录</p>
+                </div>
+            </div>
+
+            <div id="tab-bought" class="tab-content p-4 space-y-3">
+                <div class="text-center py-12 text-gray-300" id="bought-empty">
+                    <i class="bi bi-bag-check text-5xl block mb-3"></i>
+                    <p class="text-sm text-gray-400">暂无购买记录</p>
+                </div>
+            </div>
+
+            <div id="tab-wishlist" class="tab-content p-4 space-y-3">
+                <div class="text-center py-12 text-gray-300" id="wishlist-empty">
+                    <i class="bi bi-heart text-5xl block mb-3"></i>
+                    <p class="text-sm text-gray-400">心愿单为空</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="px-4 mt-4 space-y-2">
+        <a href="user_profile.html" class="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100 hover:bg-gray-50 transition-colors">
+            <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-lg bg-primary-light flex items-center justify-center"><i class="bi bi-person-badge text-primary"></i></div><span class="text-sm font-medium text-slate-700">个人主页</span></div>
+            <i class="bi bi-chevron-right text-gray-300 text-sm"></i>
+        </a>
+        <a href="edit_profile.html" class="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100 hover:bg-gray-50 transition-colors">
+            <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-lg bg-primary-light flex items-center justify-center"><i class="bi bi-pencil-square text-primary"></i></div><span class="text-sm font-medium text-slate-700">编辑资料</span></div>
+            <i class="bi bi-chevron-right text-gray-300 text-sm"></i>
+        </a>
+        <a href="post.html" class="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100 hover:bg-gray-50 transition-colors">
+            <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-lg bg-primary-light flex items-center justify-center"><i class="bi bi-plus-circle text-primary"></i></div><span class="text-sm font-medium text-slate-700">发布商品</span></div>
+            <i class="bi bi-chevron-right text-gray-300 text-sm"></i>
+        </a>
+        <a href="orders_sold.html" class="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100 hover:bg-gray-50 transition-colors">
+            <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center"><i class="bi bi-receipt text-green-500"></i></div><span class="text-sm font-medium text-slate-700">我卖出的</span></div>
+            <i class="bi bi-chevron-right text-gray-300 text-sm"></i>
+        </a>
+        <a href="orders_bought.html" class="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100 hover:bg-gray-50 transition-colors">
+            <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center"><i class="bi bi-bag-check text-blue-500"></i></div><span class="text-sm font-medium text-slate-700">我买到的</span></div>
+            <i class="bi bi-chevron-right text-gray-300 text-sm"></i>
+        </a>
+        <a href="following.html" class="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100 hover:bg-gray-50 transition-colors">
+            <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-lg bg-pink-50 flex items-center justify-center"><i class="bi bi-people text-pink-500"></i></div><span class="text-sm font-medium text-slate-700">我的关注</span></div>
+            <i class="bi bi-chevron-right text-gray-300 text-sm"></i>
+        </a>
+        <a href="history.html" class="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100 hover:bg-gray-50 transition-colors">
+            <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center"><i class="bi bi-clock-history text-orange-500"></i></div><span class="text-sm font-medium text-slate-700">浏览历史</span></div>
+            <i class="bi bi-chevron-right text-gray-300 text-sm"></i>
+        </a>
+        <a href="chat.html" class="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-gray-100 hover:bg-gray-50 transition-colors">
+            <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center"><i class="bi bi-chat-dots text-purple-500"></i></div><span class="text-sm font-medium text-slate-700">我的消息</span></div>
+            <i class="bi bi-chevron-right text-gray-300 text-sm"></i>
+        </a>
+    </div>
+
+    <button onclick="handleAuthBtn()" id="auth-btn" class="w-full mt-6 mx-4 py-3 bg-white text-red-500 font-bold rounded-xl hover:bg-red-50 transition-colors border border-red-100 max-w-[calc(100%-2rem)]">
+        退出登录
+    </button>
+
+    <div id="avatar-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeAvatarPicker()"></div>
+        <div class="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl p-6 transform transition-transform translate-y-full" id="avatar-modal-content">
+            <h3 class="font-bold text-slate-800 text-lg mb-4">更换头像</h3>
+            <div class="grid grid-cols-4 gap-4" id="avatar-grid"></div>
+            <button onclick="closeAvatarPicker()" class="w-full mt-6 py-3 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition-colors">取消</button>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeSettingsMenu()"></div>
+        <div class="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl p-6 transform transition-transform translate-y-full" id="settings-modal-content">
+            <h3 class="font-bold text-slate-800 text-lg mb-4">设置</h3>
+            <div class="space-y-3">
+                <a href="javascript:void(0)" onclick="openAvatarPicker(); closeSettingsMenu();" class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors">
+                    <i class="bi bi-person-circle text-primary text-xl"></i>
+                    <span class="text-sm font-medium text-slate-700">更换头像</span>
+                </a>
+                <a href="edit_profile.html" class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors">
+                    <i class="bi bi-pencil-square text-primary text-xl"></i>
+                    <span class="text-sm font-medium text-slate-700">编辑资料</span>
+                </a>
+                <button onclick="logout()" class="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-red-50 transition-colors">
+                    <i class="bi bi-box-arrow-right text-red-500 text-xl"></i>
+                    <span class="text-sm font-medium text-red-500">退出登录</span>
+                </button>
+            </div>
+            <button onclick="closeSettingsMenu()" class="w-full mt-6 py-3 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition-colors">取消</button>
+        </div>
+    </div>
+
+    <nav class="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-lg border-t border-gray-100 pb-safe pt-2 px-6 flex justify-between z-40">
+        <a href="index.html" class="flex flex-col items-center gap-1 text-gray-400 hover:text-primary transition-colors">
+            <i class="bi bi-house-door text-xl"></i>
+            <span class="text-[10px] font-medium">首页</span>
+        </a>
+        <a href="chat.html" class="flex flex-col items-center gap-1 text-gray-400 hover:text-primary transition-colors">
+            <i class="bi bi-chat-dots text-xl"></i>
+            <span class="text-[10px] font-medium">消息</span>
+        </a>
+        <a href="profile.html" class="flex flex-col items-center gap-1 text-primary">
+            <i class="bi bi-person-fill text-xl"></i>
+            <span class="text-[10px] font-medium">我的</span>
+        </a>
+    </nav>
+
+    <script src="js/main.js"></script>
+    <script>
+        const presetAvatars = ['img/avatar1.svg','img/avatar2.svg','img/avatar3.svg','img/avatar4.svg','img/avatar5.svg','img/avatar6.svg','img/avatar7.svg','img/avatar8.svg'];
+
+        function initAvatarGrid() {
+            const grid = document.getElementById('avatar-grid');
+            grid.innerHTML = '';
+            presetAvatars.forEach(url => {
+                const div = document.createElement('div');
+                div.className = 'cursor-pointer rounded-xl border-2 border-transparent hover:border-primary transition-all p-1';
+                div.innerHTML = `<img src="${url}" class="w-full aspect-square rounded-lg bg-gray-100">`;
+                div.addEventListener('click', () => selectAvatar(url));
+                grid.appendChild(div);
+            });
+        }
+        initAvatarGrid();
+
+        function openAvatarPicker() {
+            const modal = document.getElementById('avatar-modal');
+            const content = document.getElementById('avatar-modal-content');
+            modal.classList.remove('hidden');
+            void modal.offsetWidth;
+            content.classList.remove('translate-y-full');
+        }
+
+        function closeAvatarPicker() {
+            const modal = document.getElementById('avatar-modal');
+            const content = document.getElementById('avatar-modal-content');
+            content.classList.add('translate-y-full');
+            setTimeout(() => { modal.classList.add('hidden'); }, 300);
+        }
+
+        function openSettingsMenu() {
+            const modal = document.getElementById('settings-modal');
+            const content = document.getElementById('settings-modal-content');
+            modal.classList.remove('hidden');
+            void modal.offsetWidth;
+            content.classList.remove('translate-y-full');
+        }
+
+        function closeSettingsMenu() {
+            const modal = document.getElementById('settings-modal');
+            const content = document.getElementById('settings-modal-content');
+            content.classList.add('translate-y-full');
+            setTimeout(() => { modal.classList.add('hidden'); }, 300);
+        }
+
+        async function selectAvatar(url) {
+            try {
+                const result = await apiFetch('/api/user/avatar', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ avatar_url: url })
+                });
+                if (result.__unauthorized) { showToast('请先登录'); return; }
+                const data = result.data;
+                if (data.code === 200) {
+                    document.getElementById('profile-avatar').src = url;
+                    const userInfo = getUserInfo();
+                    if (userInfo) { userInfo.avatar_url = url; localStorage.setItem('userInfo', JSON.stringify(userInfo)); }
+                    showToast('头像更新成功');
+                    closeAvatarPicker();
+                } else { showToast(data.message || '更新失败'); }
+            } catch (e) { showToast('更新失败'); }
+        }
+
+        function handleAuthBtn() {
+            var userInfo = getUserInfo();
+            if (userInfo) {
+                logout();
+            } else {
+                window.location.href = '/login.html';
+            }
+        }
+
+        async function logout() {
+            const blob = new Blob([JSON.stringify({})], { type: 'application/json' });
+            navigator.sendBeacon('/api/auth/logout', blob);
+            localStorage.removeItem('token');
+            localStorage.removeItem('userInfo');
+            sessionStorage.clear();
+            showToast('您已安全退出', 1000);
+            await delay(1000);
+            window.location.replace('/login.html');
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                if (b.dataset.tab === tabName) {
+                    b.classList.remove('text-gray-400', 'border-transparent', 'font-medium');
+                    b.classList.add('text-primary', 'border-primary', 'font-bold');
+                } else {
+                    b.classList.remove('text-primary', 'border-primary', 'font-bold');
+                    b.classList.add('text-gray-400', 'border-transparent', 'font-medium');
+                }
+            });
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById('tab-' + tabName).classList.add('active');
+        }
+
+        function renderPublishedItems(items) {
+            const container = document.getElementById('tab-published');
+            const emptyEl = document.getElementById('published-empty');
+            container.querySelectorAll('.item-card').forEach(c => c.remove());
+
+            const onSale = items.filter(i => i.status === '在售');
+            const reserved = items.filter(i => i.status === '已预订');
+            const offShelf = items.filter(i => i.status === '已下架');
+            const sold = items.filter(i => i.status === '已售出');
+
+            if (items.length === 0) { emptyEl.style.display = 'block'; return; }
+            emptyEl.style.display = 'none';
+
+            let html = '';
+
+            if (onSale.length > 0) {
+                html += `<div class="section-title flex items-center gap-1"><i class="bi bi-circle-fill text-green-400 text-[6px]"></i> 在售中 (${onSale.length})</div>`;
+                onSale.forEach(item => { html += buildPublishedCard(item); });
+            }
+            if (reserved.length > 0) {
+                html += `<div class="section-title flex items-center gap-1 mt-3"><i class="bi bi-circle-fill text-yellow-400 text-[6px]"></i> 待确认 (${reserved.length})</div>`;
+                reserved.forEach(item => { html += buildPublishedCard(item); });
+            }
+            if (offShelf.length > 0) {
+                html += `<div class="section-title flex items-center gap-1 mt-3"><i class="bi bi-circle-fill text-gray-300 text-[6px]"></i> 已下架 (${offShelf.length})</div>`;
+                offShelf.forEach(item => { html += buildPublishedCard(item); });
+            }
+            if (sold.length > 0) {
+                html += `<div class="section-title flex items-center gap-1 mt-3"><i class="bi bi-circle-fill text-blue-400 text-[6px]"></i> 已售出 (${sold.length})</div>`;
+                sold.forEach(item => { html += buildPublishedCard(item); });
+            }
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'item-card space-y-3';
+            wrapper.innerHTML = html;
+            container.insertBefore(wrapper, emptyEl);
+        }
+
+        function buildPublishedCard(item) {
+            const imgSrc = (item.images && item.images.length > 0 && !item.images[0].startsWith('http')) ? item.images[0] : getLocalImage(item.category);
+            const catTag = getCategoryTag(item.category);
+            const statusColors = { '在售': 'bg-green-50 text-green-600', '已下架': 'bg-gray-100 text-gray-400', '已预订': 'bg-yellow-50 text-yellow-600', '已售出': 'bg-blue-50 text-blue-500' };
+            const statusCls = statusColors[item.status] || 'bg-gray-100 text-gray-400';
+
+            let actionBtns = '';
+            if (item.status === '在售') {
+                actionBtns = `<button onclick="event.preventDefault(); event.stopPropagation(); updateItemStatus(${item.id}, '已下架')" class="text-[11px] bg-red-50 text-red-500 px-2.5 py-1 rounded-lg hover:bg-red-100 transition-colors font-medium"><i class="bi bi-arrow-down-circle"></i> 下架</button>`;
+            } else if (item.status === '已下架') {
+                actionBtns = `<button onclick="event.preventDefault(); event.stopPropagation(); updateItemStatus(${item.id}, '在售')" class="text-[11px] bg-green-50 text-green-600 px-2.5 py-1 rounded-lg hover:bg-green-100 transition-colors font-medium"><i class="bi bi-arrow-up-circle"></i> 上架</button><button onclick="event.preventDefault(); event.stopPropagation(); deleteItem(${item.id})" class="text-[11px] bg-gray-50 text-gray-400 px-2.5 py-1 rounded-lg hover:bg-gray-100 transition-colors font-medium"><i class="bi bi-trash3"></i> 删除</button>`;
+            } else if (item.status === '已预订') {
+                actionBtns = `<button onclick="event.preventDefault(); event.stopPropagation(); completeTrade(${item.id})" class="text-[11px] bg-primary-light text-primary px-2.5 py-1 rounded-lg hover:bg-primary hover:text-white transition-colors font-medium"><i class="bi bi-check-circle"></i> 确认</button><button onclick="event.preventDefault(); event.stopPropagation(); cancelTrade(${item.id})" class="text-[11px] bg-gray-50 text-gray-500 px-2.5 py-1 rounded-lg hover:bg-gray-100 transition-colors font-medium"><i class="bi bi-x-circle"></i> 取消</button>`;
+            }
+
+            return `<a href="detail.html?id=${item.id}" class="flex gap-3 bg-white p-3 rounded-xl border border-gray-50 hover:shadow-sm transition-shadow group">
+                <img src="${imgSrc}" class="w-20 h-20 object-cover rounded-xl shrink-0">
+                <div class="flex-1 min-w-0 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-sm font-medium text-slate-800 line-clamp-1">${item.title}</h3>
+                        <div class="flex items-center gap-1.5 mt-1">${catTag}<span class="text-[10px] ${statusCls} px-1.5 py-0.5 rounded">${item.status}</span><span class="text-[10px] text-gray-300"><i class="bi bi-eye"></i> ${item.views_count || 0}</span></div>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-red-500 font-bold text-sm">¥${parseFloat(item.sell_price).toFixed(2)}</span>
+                        <div class="flex gap-1.5">${actionBtns}</div>
+                    </div>
+                </div>
+            </a>`;
+        }
+
+        function renderOrderList(orders, containerId, emptyId, role) {
+            const container = document.getElementById(containerId);
+            const emptyEl = document.getElementById(emptyId);
+            container.querySelectorAll('.order-card').forEach(c => c.remove());
+
+            if (!orders || orders.length === 0) { emptyEl.style.display = 'block'; return; }
+            emptyEl.style.display = 'none';
+
+            orders.forEach(order => {
+                const item = order.item;
+                if (!item) return;
+                const imgSrc = (item.images && item.images.length > 0 && !item.images[0].startsWith('http')) ? item.images[0] : getLocalImage(item.category);
+                const otherUser = role === 'buyer' ? order.buyer : order.seller;
+                const orderStatusColors = { '待确认': 'bg-yellow-50 text-yellow-600', '已完成': 'bg-green-50 text-green-600', '已取消': 'bg-gray-100 text-gray-400' };
+                const statusCls = orderStatusColors[order.status] || 'bg-gray-100 text-gray-400';
+
+                let actionBtns = '';
+                if (role === 'seller' && order.status === '待确认') {
+                    actionBtns = `<div class="flex gap-1.5 mt-2"><button onclick="event.preventDefault(); event.stopPropagation(); completeTrade(${item.id})" class="text-[11px] bg-primary-light text-primary px-2.5 py-1 rounded-lg hover:bg-primary hover:text-white transition-colors font-medium"><i class="bi bi-check-circle"></i> 确认交易</button><button onclick="event.preventDefault(); event.stopPropagation(); cancelTrade(${item.id})" class="text-[11px] bg-gray-50 text-gray-500 px-2.5 py-1 rounded-lg hover:bg-gray-100 transition-colors font-medium">取消</button></div>`;
+                }
+
+                const card = document.createElement('a');
+                card.href = `detail.html?id=${item.id}`;
+                card.className = 'order-card flex gap-3 bg-white p-3 rounded-xl border border-gray-50 hover:shadow-sm transition-shadow';
+                card.innerHTML = `
+                    <img src="${imgSrc}" class="w-20 h-20 object-cover rounded-xl shrink-0">
+                    <div class="flex-1 min-w-0 flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-sm font-medium text-slate-800 line-clamp-1">${item.title}</h3>
+                            <div class="flex items-center gap-1.5 mt-1">
+                                <span class="text-[10px] ${statusCls} px-1.5 py-0.5 rounded">${order.status}</span>
+                                <span class="text-[10px] text-gray-400">${role === 'buyer' ? '卖家' : '买家'}: ${otherUser ? otherUser.username : '未知'}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-red-500 font-bold text-sm">¥${order.final_price ? parseFloat(order.final_price).toFixed(2) : '—'}</span>
+                        </div>
+                        ${actionBtns}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderWishlistItems(items) {
+            const container = document.getElementById('tab-wishlist');
+            const emptyEl = document.getElementById('wishlist-empty');
+            container.querySelectorAll('.item-card').forEach(c => c.remove());
+
+            if (!items || items.length === 0) { emptyEl.style.display = 'block'; return; }
+            emptyEl.style.display = 'none';
+
+            items.forEach(item => {
+                const imgSrc = (item.images && item.images.length > 0 && !item.images[0].startsWith('http')) ? item.images[0] : getLocalImage(item.category);
+                const catTag = getCategoryTag(item.category);
+                const card = document.createElement('a');
+                card.href = `detail.html?id=${item.id}`;
+                card.className = 'item-card flex gap-3 bg-white p-3 rounded-xl border border-gray-50 hover:shadow-sm transition-shadow';
+                card.innerHTML = `
+                    <img src="${imgSrc}" class="w-20 h-20 object-cover rounded-xl shrink-0">
+                    <div class="flex-1 min-w-0 flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-sm font-medium text-slate-800 line-clamp-1">${item.title}</h3>
+                            <div class="mt-1">${catTag}</div>
+                        </div>
+                        <span class="text-red-500 font-bold text-sm">¥${parseFloat(item.sell_price).toFixed(2)}</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function updateItemStatus(itemId, newStatus) {
+            const actionText = newStatus === '已下架' ? '下架' : '重新上架';
+            if (!confirm(`确定${actionText}该商品吗？`)) return;
+            try {
+                const resp = await fetch(`/api/items/${itemId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ status: newStatus }) });
+                const data = await resp.json();
+                if (data.code === 200) { showToast(`${actionText}成功`); loadProfile(); } else { showToast(data.message || `${actionText}失败`); }
+            } catch (e) { showToast('操作失败'); }
+        }
+
+        async function deleteItem(itemId) {
+            if (!confirm('确定删除该商品吗？删除后不可恢复！')) return;
+            try {
+                const resp = await fetch(`/api/items/${itemId}`, { method: 'DELETE', credentials: 'include' });
+                const data = await resp.json();
+                if (data.code === 200) { showToast('删除成功'); loadProfile(); } else { showToast(data.message || '删除失败'); }
+            } catch (e) { showToast('操作失败'); }
+        }
+
+        async function completeTrade(itemId) {
+            if (!confirm('确认完成交易？')) return;
+            try {
+                const result = await apiFetch('/api/trade/complete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item_id: itemId }) });
+                if (result.__unauthorized) { showToast('请先登录'); return; }
+                const data = result.data;
+                if (data.code === 200) { showToast('交易完成'); loadProfile(); } else { showToast(data.message || '操作失败'); }
+            } catch (e) { showToast('操作失败'); }
+        }
+
+        async function cancelTrade(itemId) {
+            if (!confirm('确定取消预订？')) return;
+            try {
+                const result = await apiFetch('/api/trade/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item_id: itemId }) });
+                if (result.__unauthorized) { showToast('请先登录'); return; }
+                const data = result.data;
+                if (data.code === 200) { showToast('预订已取消'); loadProfile(); } else { showToast(data.message || '操作失败'); }
+            } catch (e) { showToast('操作失败'); }
+        }
+
+        async function loadProfile() {
+            const userInfo = getUserInfo();
+            if (!userInfo) {
+                document.getElementById('profile-name').textContent = '未登录';
+                document.getElementById('profile-campus').textContent = '请先登录';
+                document.getElementById('auth-btn').textContent = '请登录';
+                showLoginPrompt('tab-published');
+                return;
+            }
+
+            document.getElementById('auth-btn').textContent = '退出登录';
+            document.getElementById('profile-name').textContent = userInfo.username;
+            document.getElementById('profile-campus').textContent = userInfo.campus_name || '未设置校区';
+            document.getElementById('profile-avatar').src = getAvatarUrl(userInfo.avatar_url);
+
+            try {
+                const result = await apiFetch('/api/user/profile');
+                if (result.__unauthorized) {
+                    document.getElementById('profile-name').textContent = '未登录';
+                    document.getElementById('profile-campus').textContent = '登录已过期';
+                    document.getElementById('auth-btn').textContent = '请登录';
+                    showLoginPrompt('tab-published');
+                    return;
+                }
+                const data = result.data;
+                if (data.user) {
+                    document.getElementById('profile-name').textContent = data.user.username;
+                    document.getElementById('profile-campus').textContent = data.user.campus_name || '未设置校区';
+                    document.getElementById('profile-avatar').src = getAvatarUrl(data.user.avatar_url);
+
+                    document.getElementById('stat-published').textContent = data.published_items ? data.published_items.length : 0;
+                    document.getElementById('stat-wishlist').textContent = data.wishlist ? data.wishlist.length : 0;
+                    document.getElementById('stat-sold').textContent = data.sold_orders ? data.sold_orders.length : 0;
+                    document.getElementById('stat-bought').textContent = data.bought_orders ? data.bought_orders.length : 0;
+
+                    renderPublishedItems(data.published_items || []);
+                    renderOrderList(data.sold_orders || [], 'tab-sold', 'sold-empty', 'seller');
+                    renderOrderList(data.bought_orders || [], 'tab-bought', 'bought-empty', 'buyer');
+                    renderWishlistItems(data.wishlist || []);
+                }
+            } catch (e) {
+                console.error('加载个人资料失败:', e);
+            }
+        }
+
+        loadProfile();
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+    </script>
+</body>
+</html>
